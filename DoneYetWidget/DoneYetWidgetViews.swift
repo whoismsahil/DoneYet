@@ -103,7 +103,7 @@ struct DoneYetWidgetEntryView: View {
             showsUpcomingSchedule: reminder.showsUpcomingSchedule,
             iconEmoji: reminder.iconEmoji,
             showsIconOnWidget: reminder.showsIconOnWidget,
-            petHopStep: entry.petHopStep
+            petPose: entry.petPose
         )
     }
 
@@ -119,7 +119,7 @@ struct DoneYetWidgetEntryView: View {
             showsUpcomingSchedule: false,
             iconEmoji: nil,
             showsIconOnWidget: false,
-            petHopStep: nil
+            petPose: .rest
         )
     }
 
@@ -134,7 +134,7 @@ struct DoneYetWidgetEntryView: View {
         showsUpcomingSchedule: Bool,
         iconEmoji: String?,
         showsIconOnWidget: Bool,
-        petHopStep: Int?
+        petPose: WidgetPetThrow.Pose
     ) -> some View {
         ZStack(alignment: .topLeading) {
             GeometryReader { _ in
@@ -210,19 +210,18 @@ struct DoneYetWidgetEntryView: View {
         .overlay {
             if isCompleted {
                 GeometryReader { proxy in
-                    let hop = petHopStep.map { WidgetPetHop.path[$0] } ?? .zero
                     Button(intent: PokeWidgetPetIntent()) {
                         WidgetPetSprite(pet: pet, color: canvasForeground, height: petHeight)
                     }
                     .buttonStyle(WidgetPetTapStyle())
                     .accessibilityLabel("\(pet.title). Tap to play.")
-                    .rotationEffect(.degrees(WidgetPetHop.tilt(for: petHopStep)))
+                    .rotationEffect(.degrees(petPose.rotation))
                     .padding(.top, petTop)
                     .padding(.trailing, petTrailing)
                     .frame(width: proxy.size.width, height: proxy.size.height, alignment: .topTrailing)
-                    .offset(x: hop.x * proxy.size.width, y: hop.y * proxy.size.height)
+                    .offset(x: petPose.offset.x * proxy.size.width, y: petPose.offset.y * proxy.size.height)
                 }
-                .animation(.spring(duration: 0.45, bounce: 0.5), value: petHopStep)
+                .animation(.spring(duration: 0.4, bounce: 0.35), value: petPose)
             }
         }
     }

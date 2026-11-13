@@ -1,13 +1,12 @@
 // Renders the app icons (primary + alternates) and their in-app preview images.
 //
-// Every icon shares one layout — the widget's stacked "DONE / YET?" label in Fira Mono Bold,
-// sitting in the widget's soft circle — and only the colour pair changes per option.
+// Every icon shares one wordless mark — a question mark whose hook flows into a check
+// ("Done yet?" → done) over the widget's soft circle — and only the colour pair changes.
 //
 // Usage (from the repository root):
 //   swift Tools/render-app-icons.swift
 
 import AppKit
-import CoreText
 
 struct IconPalette {
     let name: String          // AppIconOption raw value
@@ -36,11 +35,16 @@ let palettes = [
 
 let root = URL(fileURLWithPath: FileManager.default.currentDirectoryPath)
 let assets = root.appendingPathComponent("Done Yet?/Assets.xcassets")
-let fontURL = root.appendingPathComponent("Done Yet?/Fonts/FiraMono-Bold.ttf")
-
-guard CTFontManagerRegisterFontsForURL(fontURL as CFURL, .process, nil),
-      let font = NSFont(name: "FiraMono-Bold", size: 270) else {
-    fatalError("Could not load \(fontURL.path)")
+/// The question-mark-into-check stroke, in 1024-point icon space with y pointing down.
+func questionCheckPath() -> CGPath {
+    let path = CGMutablePath()
+    let center = CGPoint(x: 520, y: 432)
+    let radius: CGFloat = 176
+    path.move(to: CGPoint(x: center.x - radius, y: center.y))
+    path.addArc(center: center, radius: radius, startAngle: .pi, endAngle: .pi * 0.24, clockwise: false)
+    path.addLine(to: CGPoint(x: 472, y: 756))   // the hook's stem, which is the check's long arm
+    path.addLine(to: CGPoint(x: 356, y: 640))   // the check's short arm
+    return path
 }
 
 func render(_ palette: IconPalette, size: Int) -> Data {
@@ -53,31 +57,24 @@ func render(_ palette: IconPalette, size: Int) -> Data {
         bitmapInfo: CGImageAlphaInfo.noneSkipLast.rawValue
     ) else { fatalError("Could not create bitmap context") }
 
-    NSGraphicsContext.saveGraphicsState()
-    NSGraphicsContext.current = NSGraphicsContext(cgContext: context, flipped: false)
     context.scaleBy(x: scale, y: scale)
-
-    palette.background.setFill()
-    NSRect(x: 0, y: 0, width: 1024, height: 1024).fill()
+    context.setFillColor(palette.background.cgColor)
+    context.fill(CGRect(x: 0, y: 0, width: 1024, height: 1024))
 
     // The widget's soft circle, pushed toward the bottom-right corner.
-    palette.foreground.withAlphaComponent(0.13).setFill()
-    NSBezierPath(ovalIn: NSRect(x: 250, y: -170, width: 940, height: 940)).fill()
+    context.setFillColor(palette.foreground.withAlphaComponent(0.14).cgColor)
+    context.fillEllipse(in: CGRect(x: 300, y: -140, width: 900, height: 900))
 
-    // Stacked, right-aligned label, as on the widget's button.
-    let paragraph = NSMutableParagraphStyle()
-    paragraph.alignment = .right
-    paragraph.minimumLineHeight = 262
-    paragraph.maximumLineHeight = 262
-    let label = NSAttributedString(string: "DONE\nYET?", attributes: [
-        .font: font,
-        .foregroundColor: palette.foreground,
-        .paragraphStyle: paragraph,
-        .kern: -6
-    ])
-    label.draw(in: NSRect(x: 0, y: 150, width: 870, height: 560))
+    // Flip to y-down so the mark's coordinates read naturally.
+    context.translateBy(x: 0, y: 1024)
+    context.scaleBy(x: 1, y: -1)
+    context.addPath(questionCheckPath())
+    context.setStrokeColor(palette.foreground.cgColor)
+    context.setLineWidth(124)
+    context.setLineCap(.round)
+    context.setLineJoin(.round)
+    context.strokePath()
 
-    NSGraphicsContext.restoreGraphicsState()
     guard let image = context.makeImage(),
           let png = NSBitmapImageRep(cgImage: image).representation(using: .png, properties: [:]) else {
         fatalError("Could not encode PNG")

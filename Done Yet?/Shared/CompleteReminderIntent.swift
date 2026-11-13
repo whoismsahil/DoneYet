@@ -27,7 +27,7 @@ struct CompleteReminderIntent: AppIntent {
         let service = ReminderService()
         // Saving reloads the widget timeline and notifies the app.
         if let reminder = try service.reminder(id: id), try service.complete(reminder) {
-            WidgetPetStore.startHop()
+            WidgetPetStore.startThrow()
         }
         return .result()
     }
