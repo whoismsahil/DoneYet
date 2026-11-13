@@ -10,7 +10,7 @@ struct PokeWidgetPetIntent: AppIntent {
 
     func perform() async throws -> some IntentResult {
         await MainActor.run {
-            WidgetPetStore.recordTap()
+            WidgetPetStore.startHop()
         }
         return .result()
     }

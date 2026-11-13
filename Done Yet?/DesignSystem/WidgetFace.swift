@@ -177,8 +177,7 @@ struct WidgetFace: View {
                     WidgetPetSprite(
                         pet: pet,
                         color: canvasForeground,
-                        height: petHeight,
-                        motion: .still
+                        height: petHeight
                     )
                     .padding(.top, petTop)
                     .padding(.trailing, petTrailing)

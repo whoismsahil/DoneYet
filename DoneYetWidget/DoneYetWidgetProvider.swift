@@ -8,8 +8,8 @@ struct DoneYetWidgetEntry: TimelineEntry {
     let theme: WidgetTheme
     let usesEmojiColor: Bool
     let pet: WidgetPet
-    let petMotion: WidgetPetMotion
-    let isCelebrating: Bool
+    /// The pet's current hop (see `WidgetPetHop`), or nil when it's at rest.
+    let petHopStep: Int?
 }
 
 struct DoneYetWidgetProvider: AppIntentTimelineProvider {
@@ -37,14 +37,10 @@ struct DoneYetWidgetProvider: AppIntentTimelineProvider {
                 to: calendar.startOfDay(for: now)
             ) ?? now.addingTimeInterval(86_400)
 
-            // Re-render when an animation ends, when the reminder becomes due, and at midnight
+            // Re-render on each pet hop, when the reminder becomes due, and at midnight
             // (day labels like "Today" change). Reload the timeline after the last entry.
-            let changes = [
-                WidgetPetStore.lastTapAt?.addingTimeInterval(WidgetPetMotion.tapDuration),
-                WidgetCelebrationStore.celebrationEnd,
-                reminder?.nextOccurrence
-            ]
-            let dates = Set(changes.compactMap { $0 }.filter { $0 > now && $0 < startOfTomorrow })
+            let changes = WidgetPetHop.dates(startedAt: WidgetPetStore.hopStartedAt) + [reminder?.nextOccurrence].compactMap { $0 }
+            let dates = Set(changes.filter { $0 > now && $0 < startOfTomorrow })
                 .union([now, startOfTomorrow])
                 .sorted()
 
@@ -75,17 +71,13 @@ struct DoneYetWidgetProvider: AppIntentTimelineProvider {
 
     @MainActor
     private func entry(for reminder: Reminder?, at date: Date) -> DoneYetWidgetEntry {
-        let isCelebrating = WidgetCelebrationStore.isCelebrating(at: date)
-        return DoneYetWidgetEntry(
+        DoneYetWidgetEntry(
             date: date,
             reminder: reminder.map { WidgetReminder(reminder: $0, at: date) },
             theme: WidgetThemeStore.current,
             usesEmojiColor: WidgetThemeStore.usesEmojiColor,
             pet: WidgetPetStore.current,
-            petMotion: isCelebrating
-                ? .tap
-                : WidgetPetMotion.resolved(at: date, tapStartedAt: WidgetPetStore.lastTapAt),
-            isCelebrating: isCelebrating
+            petHopStep: WidgetPetHop.step(at: date, startedAt: WidgetPetStore.hopStartedAt)
         )
     }
 
@@ -102,8 +94,7 @@ struct DoneYetWidgetProvider: AppIntentTimelineProvider {
             theme: .willow,
             usesEmojiColor: false,
             pet: .cat,
-            petMotion: .still,
-            isCelebrating: false
+            petHopStep: nil
         )
     }
 }

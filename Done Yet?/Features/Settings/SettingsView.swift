@@ -85,8 +85,7 @@ struct SettingsView: View {
                             WidgetPetSprite(
                                 pet: widgetThemeManager.pet,
                                 color: AppColors.textSecondary,
-                                height: 18,
-                                motion: .still
+                                height: 18
                             )
                             NotionValueLabel(text: widgetThemeManager.pet.title)
                             Image(systemName: "chevron.right")

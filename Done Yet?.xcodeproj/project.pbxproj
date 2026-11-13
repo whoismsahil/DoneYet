@@ -82,7 +82,6 @@
 				Shared/ReminderChangeNotifier.swift,
 				Shared/ReminderEmojiStyle.swift,
 				Shared/ReminderNotifications.swift,
-				Shared/WidgetCelebrationStore.swift,
 				Shared/WidgetModels.swift,
 				Shared/WidgetPet.swift,
 				Shared/WidgetReminderMapping.swift,

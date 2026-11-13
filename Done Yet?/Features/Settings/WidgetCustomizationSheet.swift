@@ -304,12 +304,7 @@ struct WidgetCustomizationSheet: View {
                                 .strokeBorder(.primary.opacity(0.15), lineWidth: 1)
                         }
 
-                    if pet.assetName != nil || pet.outlinedSymbol != nil {
-                        WidgetPetSprite(pet: pet, color: pendingSelection.text, height: 28, motion: .still)
-                    } else {
-                        Text(pet.outlinedEmoji)
-                            .font(.title3)
-                    }
+                    WidgetPetSprite(pet: pet, color: pendingSelection.text, height: 28)
 
                     if pendingPet == pet {
                         Image(systemName: "checkmark.circle.fill")

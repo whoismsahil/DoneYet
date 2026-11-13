@@ -103,8 +103,7 @@ struct DoneYetWidgetEntryView: View {
             showsUpcomingSchedule: reminder.showsUpcomingSchedule,
             iconEmoji: reminder.iconEmoji,
             showsIconOnWidget: reminder.showsIconOnWidget,
-            petMotion: entry.petMotion,
-            isCelebrating: entry.isCelebrating
+            petHopStep: entry.petHopStep
         )
     }
 
@@ -120,8 +119,7 @@ struct DoneYetWidgetEntryView: View {
             showsUpcomingSchedule: false,
             iconEmoji: nil,
             showsIconOnWidget: false,
-            petMotion: .still,
-            isCelebrating: false
+            petHopStep: nil
         )
     }
 
@@ -136,8 +134,7 @@ struct DoneYetWidgetEntryView: View {
         showsUpcomingSchedule: Bool,
         iconEmoji: String?,
         showsIconOnWidget: Bool,
-        petMotion: WidgetPetMotion,
-        isCelebrating: Bool
+        petHopStep: Int?
     ) -> some View {
         ZStack(alignment: .topLeading) {
             GeometryReader { _ in
@@ -164,7 +161,6 @@ struct DoneYetWidgetEntryView: View {
 
                             if isCompleted {
                                 CompletedCheckmark(foreground: canvasForeground, size: completedCheckmarkSize)
-                                    .modifier(WidgetCompletionBurst(isCelebrating: isCelebrating))
                             }
                         }
 
@@ -211,20 +207,22 @@ struct DoneYetWidgetEntryView: View {
                 }
             }
         }
-        .overlay(alignment: .topTrailing) {
+        .overlay {
             if isCompleted {
-                Button(intent: PokeWidgetPetIntent()) {
-                    WidgetPetSprite(
-                        pet: pet,
-                        color: canvasForeground,
-                        height: petHeight,
-                        motion: petMotion
-                    )
+                GeometryReader { proxy in
+                    let hop = petHopStep.map { WidgetPetHop.path[$0] } ?? .zero
+                    Button(intent: PokeWidgetPetIntent()) {
+                        WidgetPetSprite(pet: pet, color: canvasForeground, height: petHeight)
+                    }
+                    .buttonStyle(WidgetPetTapStyle())
+                    .accessibilityLabel("\(pet.title). Tap to play.")
+                    .rotationEffect(.degrees(WidgetPetHop.tilt(for: petHopStep)))
+                    .padding(.top, petTop)
+                    .padding(.trailing, petTrailing)
+                    .frame(width: proxy.size.width, height: proxy.size.height, alignment: .topTrailing)
+                    .offset(x: hop.x * proxy.size.width, y: hop.y * proxy.size.height)
                 }
-                .buttonStyle(WidgetPetTapStyle())
-                .padding(.top, petTop)
-                .padding(.trailing, petTrailing)
-                .accessibilityLabel("\(pet.title). Tap to play.")
+                .animation(.spring(duration: 0.45, bounce: 0.5), value: petHopStep)
             }
         }
     }
@@ -343,28 +341,5 @@ struct DoneYetWidgetEntryView: View {
             words[..<midpoint].joined(separator: " "),
             words[midpoint...].joined(separator: " ")
         ]
-    }
-}
-
-private struct WidgetCompletionBurst: ViewModifier {
-    let isCelebrating: Bool
-
-    func body(content: Content) -> some View {
-        if isCelebrating {
-            TimelineView(.animation(minimumInterval: 1 / 20, paused: false)) { context in
-                let wave = abs(sin(context.date.timeIntervalSinceReferenceDate * 9))
-                content
-                    .scaleEffect(1 + 0.42 * wave)
-                    .opacity(0.75 + 0.25 * wave)
-                    .overlay {
-                        Circle()
-                            .stroke(lineWidth: 3)
-                            .scaleEffect(0.85 + 0.55 * wave)
-                            .opacity(0.85 * (1 - wave))
-                    }
-            }
-        } else {
-            content
-        }
     }
 }
