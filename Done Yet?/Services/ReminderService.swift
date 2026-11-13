@@ -1,0 +1,170 @@
+import Foundation
+import SwiftData
+import WidgetKit
+
+enum ReminderServiceError: LocalizedError {
+    case reminderNotFound
+
+    var errorDescription: String? {
+        switch self {
+        case .reminderNotFound: "This reminder no longer exists."
+        }
+    }
+}
+
+/// All reminder reads and writes, for both the app and the widget extension.
+///
+/// SwiftData in the App Group is the single source of truth. The widget can change the store
+/// from another process, so callers that display data create a fresh service (and context)
+/// when they reload, which always reads the latest saved state.
+@MainActor
+struct ReminderService {
+    let context: ModelContext
+    private let recurrence: RecurrenceService
+
+    init(
+        context: ModelContext = ModelContext(AppSchema.modelContainer),
+        calendar: Calendar = .current
+    ) {
+        self.context = context
+        self.recurrence = RecurrenceService(calendar: calendar)
+    }
+
+    // MARK: - Reads
+
+    func activeReminders() throws -> [Reminder] {
+        try context.fetch(FetchDescriptor<Reminder>(
+            predicate: #Predicate { $0.isActive },
+            sortBy: [SortDescriptor(\.createdAt, order: .reverse)]
+        ))
+    }
+
+    func pausedReminders() throws -> [Reminder] {
+        let never = RepeatType.never.rawValue
+        return try context.fetch(FetchDescriptor<Reminder>(
+            predicate: #Predicate { !$0.isActive && $0.repeatTypeRaw != never },
+            sortBy: [SortDescriptor(\.updatedAt, order: .reverse)]
+        ))
+    }
+
+    func reminder(id: UUID) throws -> Reminder? {
+        var descriptor = FetchDescriptor<Reminder>(predicate: #Predicate { $0.id == id })
+        descriptor.fetchLimit = 1
+        return try context.fetch(descriptor).first
+    }
+
+    func completionRecords() throws -> [CompletionRecord] {
+        try context.fetch(FetchDescriptor<CompletionRecord>(
+            sortBy: [SortDescriptor(\.completedAt, order: .reverse)]
+        ))
+    }
+
+    // MARK: - Writes
+
+    @discardableResult
+    func create(from draft: ReminderDraft) throws -> Reminder {
+        let reminder = Reminder(title: draft.title)
+        draft.apply(to: reminder)
+        reminder.nextOccurrence = recurrence.initialOccurrence(for: reminder)
+        context.insert(reminder)
+        try commit(updatingNotificationsFor: [reminder])
+        return reminder
+    }
+
+    func update(id: UUID, with draft: ReminderDraft) throws {
+        guard let reminder = try reminder(id: id) else { throw ReminderServiceError.reminderNotFound }
+
+        let scheduleChanged = !draft.hasSameSchedule(as: reminder)
+        draft.apply(to: reminder)
+        reminder.updatedAt = .now
+
+        if scheduleChanged {
+            if !reminder.repeats, reminder.isActive {
+                // A rescheduled one-time reminder is open again.
+                reminder.lastCompletedAt = nil
+            }
+            reminder.nextOccurrence = recurrence.initialOccurrence(for: reminder)
+        }
+        try commit(updatingNotificationsFor: [reminder])
+    }
+
+    /// Marks the reminder complete. Returns false (and changes nothing) when it is
+    /// paused or already done, so repeated taps never create duplicate completions.
+    @discardableResult
+    func complete(_ reminder: Reminder, at now: Date = .now) throws -> Bool {
+        guard reminder.isActive, recurrence.state(of: reminder, at: now) != .done else { return false }
+
+        context.insert(CompletionRecord(reminder: reminder, completedAt: now))
+        if reminder.repeats {
+            reminder.nextOccurrence = recurrence.occurrenceAfterCompletion(of: reminder, at: now)
+        } else {
+            reminder.isActive = false
+        }
+        reminder.lastCompletedAt = now
+        reminder.updatedAt = now
+
+        ReminderNotifications.cancel(reminderID: reminder.id)
+        try commit(updatingNotificationsFor: [reminder])
+        return true
+    }
+
+    func pause(_ reminder: Reminder) throws {
+        reminder.isActive = false
+        reminder.updatedAt = .now
+        try commit(updatingNotificationsFor: [reminder])
+    }
+
+    func resume(_ reminder: Reminder) throws {
+        reminder.isActive = true
+        reminder.updatedAt = .now
+        reminder.nextOccurrence = recurrence.initialOccurrence(for: reminder)
+        try commit(updatingNotificationsFor: [reminder])
+    }
+
+    /// Deletes the reminder. Its past completions stay in History.
+    func delete(_ reminder: Reminder) throws {
+        ReminderNotifications.cancel(reminderID: reminder.id)
+        context.delete(reminder)
+        try commit(updatingNotificationsFor: [])
+    }
+
+    /// Brings back the reminder a history entry belongs to: reopens a completed one-time reminder,
+    /// resumes a paused one, or recreates it if it was deleted.
+    func restore(from record: CompletionRecord) throws {
+        guard let reminder = try reminder(id: record.reminderID) else {
+            try create(from: ReminderDraft(record: record))
+            return
+        }
+        guard !reminder.isActive else { return }
+
+        if !reminder.repeats {
+            reminder.lastCompletedAt = nil
+        }
+        try resume(reminder)
+    }
+
+    func deleteRecords(ids: Set<UUID>) throws {
+        guard !ids.isEmpty else { return }
+        try context.delete(model: CompletionRecord.self, where: #Predicate { ids.contains($0.id) })
+        try commit(updatingNotificationsFor: [])
+    }
+
+    /// Reschedules every reminder's notification, e.g. at launch or after permission is granted.
+    func refreshNotifications() {
+        guard let reminders = try? context.fetch(FetchDescriptor<Reminder>()) else { return }
+        reminders.forEach(updateNotification)
+    }
+
+    // MARK: - Private
+
+    private func commit(updatingNotificationsFor reminders: [Reminder]) throws {
+        try context.save()
+        reminders.forEach(updateNotification)
+        WidgetCenter.shared.reloadTimelines(ofKind: AppGroupConstants.widgetKind)
+        ReminderChangeNotifier.post()
+    }
+
+    private func updateNotification(for reminder: Reminder) {
+        ReminderNotifications.update(for: reminder, fireDate: recurrence.notificationDate(for: reminder))
+    }
+}

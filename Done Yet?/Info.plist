@@ -1,0 +1,57 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+	<key>CFBundleIcons</key>
+	<dict>
+		<key>CFBundleAlternateIcons</key>
+		<dict>
+			<key>Blush</key>
+			<dict>
+				<key>CFBundleIconFiles</key>
+				<array>
+					<string>Blush</string>
+				</array>
+				<key>UIPrerenderedIcon</key>
+				<false/>
+			</dict>
+			<key>Grape</key>
+			<dict>
+				<key>CFBundleIconFiles</key>
+				<array>
+					<string>Grape</string>
+				</array>
+				<key>UIPrerenderedIcon</key>
+				<false/>
+			</dict>
+			<key>Sage</key>
+			<dict>
+				<key>CFBundleIconFiles</key>
+				<array>
+					<string>Sage</string>
+				</array>
+				<key>UIPrerenderedIcon</key>
+				<false/>
+			</dict>
+			<key>Sand</key>
+			<dict>
+				<key>CFBundleIconFiles</key>
+				<array>
+					<string>Sand</string>
+				</array>
+				<key>UIPrerenderedIcon</key>
+				<false/>
+			</dict>
+			<key>Tide</key>
+			<dict>
+				<key>CFBundleIconFiles</key>
+				<array>
+					<string>Tide</string>
+				</array>
+				<key>UIPrerenderedIcon</key>
+				<false/>
+			</dict>
+		</dict>
+	</dict>
+</dict>
+</plist>
