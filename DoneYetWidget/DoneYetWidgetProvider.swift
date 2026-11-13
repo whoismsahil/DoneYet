@@ -8,8 +8,8 @@ struct DoneYetWidgetEntry: TimelineEntry {
     let theme: WidgetTheme
     let usesEmojiColor: Bool
     let pet: WidgetPet
-    /// Where the thrown pet is (see `WidgetPetThrow`).
-    let petPose: WidgetPetThrow.Pose
+    /// Whether the pet is mid-pop (see `WidgetPetPop`).
+    let isPetPopped: Bool
 }
 
 struct DoneYetWidgetProvider: AppIntentTimelineProvider {
@@ -37,9 +37,9 @@ struct DoneYetWidgetProvider: AppIntentTimelineProvider {
                 to: calendar.startOfDay(for: now)
             ) ?? now.addingTimeInterval(86_400)
 
-            // Re-render on each pet landing, when the reminder becomes due, and at midnight
+            // Re-render when the pet pops and settles, when the reminder becomes due, and at midnight
             // (day labels like "Today" change). Reload the timeline after the last entry.
-            let changes = WidgetPetThrow.dates(startedAt: WidgetPetStore.throwStartedAt) + [reminder?.nextOccurrence].compactMap { $0 }
+            let changes = WidgetPetPop.dates(startedAt: WidgetPetStore.popStartedAt) + [reminder?.nextOccurrence].compactMap { $0 }
             let dates = Set(changes.filter { $0 > now && $0 < startOfTomorrow })
                 .union([now, startOfTomorrow])
                 .sorted()
@@ -77,11 +77,7 @@ struct DoneYetWidgetProvider: AppIntentTimelineProvider {
             theme: WidgetThemeStore.current,
             usesEmojiColor: WidgetThemeStore.usesEmojiColor,
             pet: WidgetPetStore.current,
-            petPose: WidgetPetThrow.pose(
-                at: date,
-                startedAt: WidgetPetStore.throwStartedAt,
-                seed: WidgetPetStore.throwSeed
-            )
+            isPetPopped: WidgetPetPop.isPopped(at: date, startedAt: WidgetPetStore.popStartedAt)
         )
     }
 
@@ -98,7 +94,7 @@ struct DoneYetWidgetProvider: AppIntentTimelineProvider {
             theme: .willow,
             usesEmojiColor: false,
             pet: .cat,
-            petPose: .rest
+            isPetPopped: false
         )
     }
 }

@@ -103,7 +103,7 @@ struct DoneYetWidgetEntryView: View {
             showsUpcomingSchedule: reminder.showsUpcomingSchedule,
             iconEmoji: reminder.iconEmoji,
             showsIconOnWidget: reminder.showsIconOnWidget,
-            petPose: entry.petPose
+            isPetPopped: entry.isPetPopped
         )
     }
 
@@ -119,7 +119,7 @@ struct DoneYetWidgetEntryView: View {
             showsUpcomingSchedule: false,
             iconEmoji: nil,
             showsIconOnWidget: false,
-            petPose: .rest
+            isPetPopped: false
         )
     }
 
@@ -134,7 +134,7 @@ struct DoneYetWidgetEntryView: View {
         showsUpcomingSchedule: Bool,
         iconEmoji: String?,
         showsIconOnWidget: Bool,
-        petPose: WidgetPetThrow.Pose
+        isPetPopped: Bool
     ) -> some View {
         ZStack(alignment: .topLeading) {
             GeometryReader { _ in
@@ -207,21 +207,17 @@ struct DoneYetWidgetEntryView: View {
                 }
             }
         }
-        .overlay {
+        .overlay(alignment: .topTrailing) {
             if isCompleted {
-                GeometryReader { proxy in
-                    Button(intent: PokeWidgetPetIntent()) {
-                        WidgetPetSprite(pet: pet, color: canvasForeground, height: petHeight)
-                    }
-                    .buttonStyle(WidgetPetTapStyle())
-                    .accessibilityLabel("\(pet.title). Tap to play.")
-                    .rotationEffect(.degrees(petPose.rotation))
-                    .padding(.top, petTop)
-                    .padding(.trailing, petTrailing)
-                    .frame(width: proxy.size.width, height: proxy.size.height, alignment: .topTrailing)
-                    .offset(x: petPose.offset.x * proxy.size.width, y: petPose.offset.y * proxy.size.height)
+                Button(intent: PokeWidgetPetIntent()) {
+                    WidgetPetSprite(pet: pet, color: canvasForeground, height: petHeight)
+                        .scaleEffect(isPetPopped ? WidgetPetPop.scale : 1, anchor: .bottom)
+                        .animation(.spring(duration: 0.35, bounce: 0.55), value: isPetPopped)
                 }
-                .animation(.spring(duration: 0.4, bounce: 0.35), value: petPose)
+                .buttonStyle(.plain)
+                .padding(.top, petTop)
+                .padding(.trailing, petTrailing)
+                .accessibilityLabel("\(pet.title). Tap to play.")
             }
         }
     }
