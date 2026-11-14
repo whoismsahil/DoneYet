@@ -212,7 +212,7 @@ struct DoneYetWidgetEntryView: View {
                 Button(intent: PokeWidgetPetIntent()) {
                     WidgetPetSprite(pet: pet, color: canvasForeground, height: petHeight)
                         .scaleEffect(isPetPopped ? WidgetPetPop.scale : 1, anchor: .bottom)
-                        .animation(.spring(duration: 0.35, bounce: 0.55), value: isPetPopped)
+                        .animation(.spring(duration: 0.2, bounce: 0.6), value: isPetPopped)
                 }
                 .buttonStyle(.plain)
                 .padding(.top, petTop)

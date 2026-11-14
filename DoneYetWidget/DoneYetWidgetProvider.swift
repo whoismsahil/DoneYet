@@ -22,7 +22,7 @@ struct DoneYetWidgetProvider: AppIntentTimelineProvider {
             return galleryEntry()
         }
         return await MainActor.run {
-            entry(for: loadReminder(configuration), at: .now)
+            entry(for: loadReminder(configuration), at: .now, isPetPopped: false)
         }
     }
 
@@ -37,14 +37,19 @@ struct DoneYetWidgetProvider: AppIntentTimelineProvider {
                 to: calendar.startOfDay(for: now)
             ) ?? now.addingTimeInterval(86_400)
 
-            // Re-render when the pet pops and settles, when the reminder becomes due, and at midnight
+            // A fresh tap pops the pet right away, in this first entry.
+            let petSettles = WidgetPetPop.settleDate(now: now, tappedAt: WidgetPetStore.popStartedAt)
+
+            // Re-render when the pet settles, when the reminder becomes due, and at midnight
             // (day labels like "Today" change). Reload the timeline after the last entry.
-            let changes = WidgetPetPop.dates(startedAt: WidgetPetStore.popStartedAt) + [reminder?.nextOccurrence].compactMap { $0 }
+            let changes = [petSettles, reminder?.nextOccurrence].compactMap { $0 }
             let dates = Set(changes.filter { $0 > now && $0 < startOfTomorrow })
                 .union([now, startOfTomorrow])
                 .sorted()
 
-            let entries = dates.map { entry(for: reminder, at: $0) }
+            let entries = dates.map { date in
+                entry(for: reminder, at: date, isPetPopped: petSettles.map { date < $0 } ?? false)
+            }
             return Timeline(entries: entries, policy: .atEnd)
         }
     }
@@ -70,14 +75,14 @@ struct DoneYetWidgetProvider: AppIntentTimelineProvider {
     }
 
     @MainActor
-    private func entry(for reminder: Reminder?, at date: Date) -> DoneYetWidgetEntry {
+    private func entry(for reminder: Reminder?, at date: Date, isPetPopped: Bool) -> DoneYetWidgetEntry {
         DoneYetWidgetEntry(
             date: date,
             reminder: reminder.map { WidgetReminder(reminder: $0, at: date) },
             theme: WidgetThemeStore.current,
             usesEmojiColor: WidgetThemeStore.usesEmojiColor,
             pet: WidgetPetStore.current,
-            isPetPopped: WidgetPetPop.isPopped(at: date, startedAt: WidgetPetStore.popStartedAt)
+            isPetPopped: isPetPopped
         )
     }
 

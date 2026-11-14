@@ -1,44 +1,36 @@
 import SwiftUI
 import UIKit
 
+/// App icons: a different cat in each colour. Orange is the primary icon; orange and green are
+/// free, the rest are Pro. Artwork comes from `Tools/render-app-icons.swift`.
 enum AppIconOption: String, CaseIterable, Identifiable, Codable {
+    case orange
+    case green
     case ink
-    case sage
     case tide
     case blush
-    case sand
     case grape
+    case berry
+    case lemon
+    case mint
+    case cocoa
 
     var id: String { rawValue }
 
     var title: String {
-        switch self {
-        case .ink: "Ink"
-        case .sage: "Sage"
-        case .tide: "Tide"
-        case .blush: "Blush"
-        case .sand: "Sand"
-        case .grape: "Grape"
-        }
+        rawValue.capitalized
     }
 
     var isPremium: Bool {
         switch self {
-        case .ink, .sage: false
-        case .tide, .blush, .sand, .grape: true
+        case .orange, .green: false
+        default: true
         }
     }
 
     /// `nil` uses the primary app icon from `AppIcon`.
     var alternateIconName: String? {
-        switch self {
-        case .ink: nil
-        case .sage: "Sage"
-        case .tide: "Tide"
-        case .blush: "Blush"
-        case .sand: "Sand"
-        case .grape: "Grape"
-        }
+        self == .orange ? nil : title
     }
 
     var previewImageName: String {
@@ -55,7 +47,7 @@ enum AppIconStore {
     static var current: AppIconOption {
         guard let raw = UserDefaults.standard.string(forKey: storageKey),
               let option = AppIconOption(rawValue: raw) else {
-            return .ink
+            return .orange
         }
         return option
     }
@@ -72,9 +64,9 @@ enum AppIconManager {
     }
 
     static func resolvedCurrent() -> AppIconOption {
-        guard supportsAlternateIcons else { return .ink }
+        guard supportsAlternateIcons else { return .orange }
         let alternate = UIApplication.shared.alternateIconName
-        if alternate == nil { return .ink }
+        if alternate == nil { return .orange }
         return AppIconOption.allCases.first { $0.alternateIconName == alternate } ?? AppIconStore.current
     }
 

@@ -18,7 +18,7 @@ struct AppIconCustomizationSheet: View {
         NavigationStack {
             ScrollView {
                 VStack(alignment: .leading, spacing: 28) {
-                    Text("Ink and Sage are free. The rest are included with Pro.")
+                    Text("Orange and Green are free. The rest are included with Pro.")
                         .font(.system(size: 15))
                         .foregroundStyle(AppColors.textSecondary)
 

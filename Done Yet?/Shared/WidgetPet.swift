@@ -42,21 +42,18 @@ enum WidgetPet: String, CaseIterable, Identifiable, Codable {
 
 /// Tapping the pet, or completing the reminder, makes it pop: it grows with a bounce and then
 /// settles back. Widgets can't run free-running animations, so the pop is two timeline entries
-/// (popped, then normal) that WidgetKit springs between.
+/// (popped, then normal) that WidgetKit springs between. The pop starts when the widget redraws
+/// after the tap, so none of it is spent waiting for the reload.
 enum WidgetPetPop {
-    nonisolated static let duration: TimeInterval = 0.45
+    nonisolated static let duration: TimeInterval = 0.22
     nonisolated static let scale: CGFloat = 1.35
+    /// A tap older than this is treated as already shown.
+    private nonisolated static let freshness: TimeInterval = 1.5
 
-    nonisolated static func isPopped(at date: Date, startedAt: Date?) -> Bool {
-        guard let startedAt else { return false }
-        let elapsed = date.timeIntervalSince(startedAt)
-        return elapsed >= 0 && elapsed < duration
-    }
-
-    /// When the pet pops and when it settles, for the widget timeline.
-    nonisolated static func dates(startedAt: Date?) -> [Date] {
-        guard let startedAt else { return [] }
-        return [startedAt, startedAt.addingTimeInterval(duration)]
+    /// When the pet should settle back, if a tap still needs to be shown at `now`.
+    nonisolated static func settleDate(now: Date, tappedAt: Date?) -> Date? {
+        guard let tappedAt, now.timeIntervalSince(tappedAt) < freshness else { return nil }
+        return now.addingTimeInterval(duration)
     }
 }
 

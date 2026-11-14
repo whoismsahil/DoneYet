@@ -129,14 +129,21 @@ struct ReminderService {
     }
 
     /// Brings back the reminder a history entry belongs to: reopens a completed one-time reminder,
-    /// resumes a paused one, or recreates it if it was deleted.
+    /// resumes a paused one, or recreates it if it was deleted. The entry leaves History, since
+    /// the reminder is back in the Reminders list.
     func restore(from record: CompletionRecord) throws {
-        guard let reminder = try reminder(id: record.reminderID) else {
-            try create(from: ReminderDraft(record: record))
+        let draft = ReminderDraft(record: record)
+        let reminderID = record.reminderID
+        context.delete(record)
+
+        guard let reminder = try reminder(id: reminderID) else {
+            try create(from: draft)
             return
         }
-        guard !reminder.isActive else { return }
-
+        guard !reminder.isActive else {
+            try commit(updatingNotificationsFor: [])
+            return
+        }
         if !reminder.repeats {
             reminder.lastCompletedAt = nil
         }
