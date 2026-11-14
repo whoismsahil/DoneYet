@@ -32,7 +32,7 @@ enum WidgetLayout {
     static let petTopLarge: CGFloat = 224
     static let petTrailingLarge: CGFloat = 203
     static let petHeight: CGFloat = 65
-    static let petScaleLarge: CGFloat = 2.2
+    static let petScaleLarge: CGFloat = 1.8
 
     static let nextCaptionSize: CGFloat = 12
     static let nextCaptionSizeLarge: CGFloat = 14

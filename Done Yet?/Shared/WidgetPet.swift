@@ -98,6 +98,7 @@ struct WidgetPetSprite: View {
             .resizable()
             .scaledToFit()
             .foregroundStyle(color)
-            .frame(height: height)
+            // Every pet fits the same footprint, so wide ones don't spill across the widget.
+            .frame(width: height * 70 / 65, height: height, alignment: .bottom)
     }
 }
