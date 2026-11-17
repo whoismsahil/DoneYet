@@ -26,15 +26,7 @@ struct HistoryView: View {
             }
             Group {
                 if !viewModel.hasItems {
-                    VStack(spacing: 0) {
-                        Text("Done reminders show up here.")
-                            .font(HandFont.callout)
-                            .foregroundStyle(AppColors.textSecondary)
-                            .padding(.top, 48)
-                        Spacer()
-                    }
-                    .frame(maxWidth: .infinity)
-                    .background(AppColors.pageBackground)
+                    WindEmptyState(message: "nothing here yet.\ncompleted reminders show up here")
                 } else {
                     List {
 

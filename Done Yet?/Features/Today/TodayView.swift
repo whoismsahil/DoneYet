@@ -145,7 +145,7 @@ struct TodayView: View {
                     .searchFieldRow()
             }
 
-            if allEntries.isEmpty {
+            if allEntries.isEmpty && navigation.todayMode == .calendar {
                 NoMatchesRow(text: showsWholeMonth ? "Nothing this month." : "Nothing on this day.")
             } else if shown.isEmpty {
                 NoMatchesRow(text: "Nothing matches “\(searchText)”.")
@@ -178,6 +178,11 @@ struct TodayView: View {
         .scrollContentBackground(.hidden)
         .contentMargins(.bottom, AppLayout.floatingButtonClearance, for: .scrollContent)
         .pullToSearch(isVisible: navigation.todayMode == .list ? $isSearchVisible : .constant(false), text: searchText)
+        .overlay {
+            if allEntries.isEmpty && navigation.todayMode == .list {
+                WindEmptyState(message: "nothing on this day.")
+            }
+        }
         // Swiping sideways moves a day (list) or a month (calendar); vertical scrolling is untouched.
         .simultaneousGesture(
             DragGesture(minimumDistance: 30)

@@ -56,10 +56,6 @@ struct HomeView: View {
                     .searchFieldRow()
             }
 
-            if !viewModel.hasAnyReminders {
-                RemindersEmptyState()
-                    .handListRow()
-            }
 
             let matches = allReminders.filter { $0.title.matchesSearch(searchText) }
             if viewModel.hasAnyReminders, matches.isEmpty {
@@ -75,6 +71,11 @@ struct HomeView: View {
         .scrollContentBackground(.hidden)
         .contentMargins(.bottom, AppLayout.floatingButtonClearance, for: .scrollContent)
         .pullToSearch(isVisible: $isSearchVisible, text: searchText)
+        .overlay {
+            if !viewModel.hasAnyReminders && !isSearchVisible {
+                WindEmptyState()
+            }
+        }
     }
 
     private func reminderRow(_ reminder: Reminder) -> some View {

@@ -146,8 +146,9 @@ struct HandReminderRow: View {
     }
 }
 
-/// Empty state shown on the Reminders tab when there are no reminders at all.
-struct RemindersEmptyState: View {
+/// Centered empty state with animated wind icon, used on every tab that can be empty.
+struct WindEmptyState: View {
+    var message: String = "it's a bit dry here.\nadd some reminders by tapping the + icon"
     @State private var floatOffset: CGFloat = 0
     @State private var rotation: Double = 0
 
@@ -161,28 +162,28 @@ struct RemindersEmptyState: View {
                 .offset(y: floatOffset)
                 .rotationEffect(.degrees(rotation))
                 .onAppear {
-                    withAnimation(
-                        .easeInOut(duration: 2.8).repeatForever(autoreverses: true)
-                    ) {
+                    withAnimation(.easeInOut(duration: 2.8).repeatForever(autoreverses: true)) {
                         floatOffset = -10
                     }
-                    withAnimation(
-                        .easeInOut(duration: 3.5).repeatForever(autoreverses: true)
-                    ) {
+                    withAnimation(.easeInOut(duration: 3.5).repeatForever(autoreverses: true)) {
                         rotation = 4
                     }
                 }
 
-            Text("it's a bit dry here.\nadd some reminders by tapping the + icon")
+            Text(message)
                 .font(HandFont.callout)
                 .foregroundStyle(AppColors.textSecondary)
                 .multilineTextAlignment(.center)
                 .lineSpacing(4)
         }
-        .frame(maxWidth: .infinity)
-        .padding(.top, 60)
+        .padding(.horizontal, AppLayout.sideMargin)
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
+        .background(AppColors.pageBackground)
     }
 }
+
+// Keep the old name as a convenience for the Reminders tab.
+typealias RemindersEmptyState = WindEmptyState
 
 extension View {
     /// List row chrome for the handwritten lists: page background, no separators, shared side margins.
