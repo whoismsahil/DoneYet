@@ -28,7 +28,6 @@ struct DoneYetApp: App {
             appearance.titleTextAttributes = [.font: title]
             appearance.largeTitleTextAttributes = [.font: largeTitle]
             appearance.buttonAppearance.normal.titleTextAttributes = [.font: button]
-            appearance.doneButtonAppearance.normal.titleTextAttributes = [.font: button]
         }
         let bar = UINavigationBar.appearance()
         bar.standardAppearance = standard
