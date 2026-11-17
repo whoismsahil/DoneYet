@@ -10,7 +10,7 @@ enum WidgetLayout {
     static let smallTitleSize: CGFloat = 20
     static let smallActionSize: CGFloat = 20
 
-    static let mediumCircleLeft: CGFloat = 232
+    static let mediumCircleLeft: CGFloat = 234
     static let mediumCircleTop: CGFloat = 58
     static let mediumTitleSize: CGFloat = 24
     static let mediumActionSize: CGFloat = 24
