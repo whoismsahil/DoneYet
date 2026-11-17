@@ -205,7 +205,7 @@ extension Reminder {
             let base = naturalRepeatPhrase(calendar: calendar)
             if isPaused { return "\(base) · paused" }
             guard let time else { return base }
-            return "\(base) at \(time)"
+            return "\(base) · \(time)"
         }
 
         guard let next = nextOccurrence ?? scheduledDate else { return time }
@@ -222,18 +222,18 @@ extension Reminder {
         case .everyDay:
             return "every day"
         case .everyWeek:
-            guard let date = anchor else { return "every week" }
+            guard let date = anchor else { return "weekly" }
             let name = calendar.weekdaySymbols[calendar.component(.weekday, from: date) - 1]
-            return "every week on \(name)"
+            return "every \(name)"
         case .everyMonth:
             guard let date = anchor else { return "every month" }
             let day = calendar.component(.day, from: date)
-            return "every month on the \(NumberFormatter.ordinal(day))"
+            return "every month · \(NumberFormatter.ordinal(day))"
         case .everyYear:
             guard let date = anchor else { return "every year" }
-            let month = date.formatted(.dateTime.month(.wide))
+            let month = date.formatted(.dateTime.month(.abbreviated))
             let day = calendar.component(.day, from: date)
-            return "every year on \(month) \(NumberFormatter.ordinal(day))"
+            return "every year · \(month) \(day)"
         case .custom:
             if let interval = repeatInterval, interval > 1 {
                 return "every \(interval) days"
