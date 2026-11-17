@@ -16,14 +16,10 @@ struct FakeStatusBar: View {
                 BatteryLabel()
             }
             // Fixed size, like the real status bar's own text: it never scales with Dynamic Type.
-            .font(.custom(HandFont.name, fixedSize: 14))
+            .font(.custom(HandFont.name, fixedSize: 24))
             .foregroundStyle(AppColors.textPrimary)
             .padding(.horizontal, 20)
-            // The real icons sit in a ~20pt row flush to the bottom of the reserved area (the rest
-            // is the Dynamic Island / notch's own cutout); centering within that row, not the full
-            // height, lines ours up with where they'd be.
-            .frame(width: proxy.size.width, height: 20, alignment: .center)
-            .frame(height: topInset, alignment: .bottom)
+            .frame(width: proxy.size.width, height: topInset, alignment: .center)
             .background(AppColors.pageBackground)
             .position(x: proxy.size.width / 2, y: topInset / 2)
         }
