@@ -5,10 +5,8 @@ enum WidgetPet: String, CaseIterable, Identifiable, Codable {
     case cat
     case dog
     case bird
-    case turtle
     case lion
     case wolf
-    case fish
 
     var id: String { rawValue }
 
@@ -17,17 +15,15 @@ enum WidgetPet: String, CaseIterable, Identifiable, Codable {
         case .cat: "Cat"
         case .dog: "Dog"
         case .bird: "Bird"
-        case .turtle: "Turtle"
         case .lion: "Lion"
         case .wolf: "Wolf"
-        case .fish: "Fish"
         }
     }
 
     var isPremium: Bool {
         switch self {
-        case .fish, .bird: false
-        case .cat, .dog, .turtle, .lion, .wolf: true
+        case .bird, .wolf: false
+        case .cat, .dog, .lion: true
         }
     }
 
@@ -67,9 +63,9 @@ enum WidgetPetStore {
 
     static var current: WidgetPet {
         guard let raw = defaults?.string(forKey: storageKey) else {
-            return .fish
+            return .bird
         }
-        return WidgetPet(rawValue: raw) ?? .fish
+        return WidgetPet(rawValue: raw) ?? .bird
     }
 
     static var popStartedAt: Date? {
@@ -98,7 +94,6 @@ struct WidgetPetSprite: View {
             .resizable()
             .scaledToFit()
             .foregroundStyle(color)
-            // Every pet fits the same footprint, so wide ones don't spill across the widget.
-            .frame(width: height * 70 / 65, height: height, alignment: .bottom)
+            .frame(height: height)
     }
 }

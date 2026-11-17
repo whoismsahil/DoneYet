@@ -11,49 +11,65 @@ struct ReminderEditorView: View {
 
     @State private var viewModel: ReminderEditorViewModel
     @State private var errorMessage: String?
-    @State private var showingPaywall = false
-    @State private var showingEmojiPicker = false
+    @FocusState private var isTitleFocused: Bool
+    /// Half height normally; shorter while typing, so the sheet doesn't climb to the top of the
+    /// screen when the keyboard pushes it up.
+    @State private var detent = PresentationDetent.medium
+    private static let typingDetent = PresentationDetent.height(280)
 
     init(mode: ReminderEditorMode, onSave: @escaping () -> Void) {
         self.mode = mode
         self.onSave = onSave
         _viewModel = State(initialValue: ReminderEditorViewModel(mode: mode))
+        // A new reminder opens with the keyboard up, so it starts at the typing height.
+        if case .add = mode { _detent = State(initialValue: Self.typingDetent) }
     }
 
     var body: some View {
         @Bindable var viewModel = viewModel
         NavigationStack {
             Form {
-                Section("Title") {
-                    TextField("What you want to be reminded of", text: titleBinding)
-                        .font(.system(size: 17))
+                Section {
+                    TextField("", text: titleBinding)
+                        .font(HandFont.body)
                         .foregroundStyle(AppColors.textPrimary)
                         .textInputAutocapitalization(.sentences)
                         .lineLimit(1)
-                }
-
-                if viewModel.hasEnteredTitle {
-                    Section {
-                        iconRow
-                        if purchaseService.canUseReminderEmoji, !viewModel.iconEmoji.isEmpty {
-                            Toggle(isOn: showOnWidgetBinding) {
-                                VStack(alignment: .leading, spacing: 4) {
-                                    Text("Show on widget")
-                                        .font(.system(size: 16, weight: .medium))
-                                        .foregroundStyle(AppColors.textPrimary)
-                                    Text("Hide the emoji. Color still follows it.")
-                                        .font(.system(size: 13))
-                                        .foregroundStyle(AppColors.textSecondary)
-                                }
+                        .focused($isTitleFocused)
+                        .accessibilityLabel("Title")
+                        .accessibilityHint("You can include a day and time, like tomorrow at 4 pm")
+                        // An example in place of the placeholder, with the parts that set the date and
+                        // time highlighted, so people see they can type them right into the title.
+                        .overlay(alignment: .leading) {
+                            if viewModel.title.isEmpty {
+                                ExampleTitlePlaceholder()
+                                    .allowsHitTesting(false)
+                                    .accessibilityHidden(true)
                             }
-                            .tint(AppColors.accent)
                         }
-                    } header: {
-                        Text("Icon")
-                    } footer: {
-                        Text(iconFooter)
+
+                    if viewModel.title.isEmpty {
+                        Text("Add a day or time and it's set for you.")
+                            .font(HandFont.meta)
+                            .foregroundStyle(AppColors.textSecondary)
                     }
 
+                    if !viewModel.detectedSchedule.isEmpty {
+                        DetectedScheduleChip(parts: viewModel.detectedSchedule) {
+                            withAnimation(.snappy) { viewModel.dismissSmartTitle() }
+                        }
+                    }
+
+                    if viewModel.hasEnteredTitle, !viewModel.suggestions.isEmpty {
+                        SuggestionChips(suggestions: viewModel.suggestions) { phrase in
+                            withAnimation(.snappy) { viewModel.applySuggestion(phrase) }
+                        }
+                        .listRowInsets(EdgeInsets(top: 8, leading: 0, bottom: 8, trailing: 0))
+                    }
+                }
+                .listRowBackground(AppColors.cardBackground)
+
+                if viewModel.hasEnteredTitle {
                     Section("Repeat") {
                         Picker("Repeat", selection: $viewModel.repeatType) {
                             ForEach(RepeatType.allCases) { type in
@@ -68,7 +84,7 @@ struct ReminderEditorView: View {
                             )
 
                             Text("Or select weekdays")
-                                .font(.footnote)
+                                .font(HandFont.meta)
                                 .foregroundStyle(.secondary)
 
                             WeekdaySelector(selectedWeekdays: $viewModel.selectedWeekdays) { weekday in
@@ -76,14 +92,13 @@ struct ReminderEditorView: View {
                             }
                         }
                     }
+                    .listRowBackground(AppColors.cardBackground)
 
                     Section("When") {
-                        Toggle("Date", isOn: $viewModel.hasScheduledDate)
-                            .onChange(of: viewModel.hasScheduledDate) { _, enabled in
-                                if enabled {
-                                    viewModel.prepareScheduledDate()
-                                }
-                            }
+                        Toggle("Date", isOn: Binding(
+                            get: { viewModel.hasScheduledDate },
+                            set: { viewModel.setHasScheduledDate($0) }
+                        ))
 
                         if viewModel.hasScheduledDate {
                             DatePicker(
@@ -93,12 +108,10 @@ struct ReminderEditorView: View {
                             )
                         }
 
-                        Toggle("Time", isOn: $viewModel.hasScheduledTime)
-                            .onChange(of: viewModel.hasScheduledTime) { _, enabled in
-                                if enabled {
-                                    viewModel.prepareScheduledTime()
-                                }
-                            }
+                        Toggle("Time", isOn: Binding(
+                            get: { viewModel.hasScheduledTime },
+                            set: { viewModel.setHasScheduledTime($0) }
+                        ))
 
                         if viewModel.hasScheduledTime {
                             DatePicker(
@@ -108,49 +121,35 @@ struct ReminderEditorView: View {
                             )
                         }
                     }
-
-                    Section {
-                        TextField("DONE YET?", text: $viewModel.completionButtonText)
-                            .textInputAutocapitalization(.characters)
-                    } header: {
-                        Text("Completion")
-                    } footer: {
-                        Text("Shown on the widget.")
-                    }
+                    .listRowBackground(AppColors.cardBackground)
                 }
             }
             .scrollContentBackground(.hidden)
+            .font(HandFont.body)
             .background(AppColors.pageBackground)
             .animation(.easeInOut(duration: 0.22), value: viewModel.hasEnteredTitle)
+            .animation(.snappy, value: viewModel.detectedSchedule)
             .onAppear {
-                viewModel.updateSuggestedIcon(enabled: purchaseService.canUseReminderEmoji)
+                // A new reminder starts with the keyboard up, ready to type.
+                if case .add = mode { isTitleFocused = true }
+            }
+            .onChange(of: isTitleFocused) { _, focused in
+                withAnimation(.snappy) { detent = focused ? Self.typingDetent : .medium }
             }
             .navigationTitle(mode.navigationTitle)
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
-                    Button("Cancel") {
+                    CancelToolbarButton {
                         dismiss()
                     }
                 }
                 ToolbarItem(placement: .confirmationAction) {
-                    Button(role: .confirm) {
+                    ConfirmToolbarButton(label: "Save") {
                         save()
                     }
                     .disabled(!viewModel.canSave)
                 }
-            }
-            .sheet(isPresented: $showingEmojiPicker) {
-                EmojiPickerSheet(current: viewModel.iconEmoji) { emoji in
-                    viewModel.setIconEmoji(emoji)
-                }
-            }
-            .sheet(isPresented: $showingPaywall) {
-                ProPaywallView(
-                    purchaseService: purchaseService,
-                    headline: "Reminder icons",
-                    message: "Add an emoji to a reminder. The widget can use its color."
-                )
             }
             .alert("Something went wrong", isPresented: errorBinding) {
                 Button("OK", role: .cancel) {}
@@ -160,58 +159,9 @@ struct ReminderEditorView: View {
                 }
             }
         }
-    }
-
-    private var iconRow: some View {
-        Button {
-            if purchaseService.canUseReminderEmoji {
-                showingEmojiPicker = true
-            } else {
-                showingPaywall = true
-            }
-        } label: {
-            HStack(spacing: 12) {
-                ZStack {
-                    RoundedRectangle(cornerRadius: 10, style: .continuous)
-                        .fill(AppColors.hover)
-                        .frame(width: 52, height: 52)
-
-                    if viewModel.iconEmoji.isEmpty {
-                        Image(systemName: "face.smiling")
-                            .font(.title3)
-                            .foregroundStyle(AppColors.textSecondary)
-                    } else {
-                        Text(viewModel.iconEmoji)
-                            .font(.system(size: 28))
-                    }
-                }
-
-                VStack(alignment: .leading, spacing: 2) {
-                    Text(viewModel.iconEmoji.isEmpty ? "Choose emoji" : (viewModel.iconIsSuggested ? "Suggested" : "Change emoji"))
-                        .font(.system(size: 16, weight: .medium))
-                        .foregroundStyle(AppColors.textPrimary)
-                    Text(iconSubtitle)
-                        .font(.system(size: 13))
-                        .foregroundStyle(AppColors.textSecondary)
-                }
-
-                Spacer()
-
-                Image(systemName: "chevron.right")
-                    .font(.footnote.weight(.semibold))
-                    .foregroundStyle(AppColors.textSecondary)
-            }
-            .contentShape(Rectangle())
-        }
-        .buttonStyle(.plain)
-        .accessibilityLabel("Reminder icon")
-    }
-
-    private var showOnWidgetBinding: Binding<Bool> {
-        Binding(
-            get: { viewModel.showsIconOnWidget },
-            set: { viewModel.showsIconOnWidget = $0 }
-        )
+        // Only one height is offered at a time: iOS jumps to the largest allowed height when the
+        // keyboard appears, which is what made the sheet climb to the top.
+        .presentationDetents([detent], selection: $detent)
     }
 
     private var titleBinding: Binding<String> {
@@ -221,33 +171,10 @@ struct ReminderEditorView: View {
                 let singleLine = newValue
                     .replacingOccurrences(of: "\n", with: " ")
                     .replacingOccurrences(of: "\r", with: " ")
-                viewModel.title = String(singleLine.prefix(ReminderEditorViewModel.titleLimit))
-                viewModel.updateSuggestedIcon(enabled: purchaseService.canUseReminderEmoji)
+                viewModel.title = String(singleLine.prefix(ReminderEditorViewModel.inputLimit))
+                viewModel.titleDidChange()
             }
         )
-    }
-
-    private var iconSubtitle: String {
-        if viewModel.iconEmoji.isEmpty {
-            return "Shown on the widget"
-        }
-        if viewModel.iconIsSuggested {
-            return "From the title · \(viewModel.iconEmoji)"
-        }
-        return viewModel.iconEmoji
-    }
-
-    private var iconFooter: String {
-        if !purchaseService.canUseReminderEmoji {
-            return "Icons are included with Pro."
-        }
-        if viewModel.iconEmoji.isEmpty {
-            return "The icon updates as you type."
-        }
-        if viewModel.showsIconOnWidget {
-            return "Shown on the widget. Automatic color uses it too."
-        }
-        return "Hidden on the widget. Automatic color still uses it."
     }
 
     private var errorBinding: Binding<Bool> {
@@ -289,7 +216,7 @@ private struct WeekdaySelector: View {
                     onToggle(weekday)
                 } label: {
                     Text(label)
-                        .font(.subheadline.weight(.semibold))
+                        .font(HandFont.callout)
                         .frame(maxWidth: .infinity)
                         .padding(.vertical, 8)
                         .background(isSelected ? AppColors.textPrimary : AppColors.hover, in: Circle())
@@ -308,4 +235,77 @@ private struct WeekdaySelector: View {
         .modelContainer(AppSchema.modelContainer)
         .environment(NotificationService())
         .environment(PurchaseService())
+}
+
+/// What the title was understood to mean ("Tomorrow · 4:30 PM · Every day"), with a way to keep
+/// the words as plain text instead.
+private struct DetectedScheduleChip: View {
+    let parts: [String]
+    let onDismiss: () -> Void
+
+    var body: some View {
+        HStack(spacing: 8) {
+            Image("TabToday")
+                .resizable()
+                .scaledToFit()
+                .frame(width: 16, height: 16)
+                .accessibilityHidden(true)
+            Text(parts.joined(separator: " · "))
+                .font(HandFont.callout)
+                .lineLimit(2)
+            Spacer(minLength: 0)
+            Button(action: onDismiss) {
+                Image(systemName: "xmark")
+                    .font(.caption.weight(.bold))
+                    .frame(width: 44, height: 44)
+                    .contentShape(Rectangle())
+            }
+            .buttonStyle(.plain)
+            .accessibilityLabel("Keep as text")
+            .accessibilityHint("Saves the title word for word, without a schedule")
+        }
+        .foregroundStyle(AppColors.accentText)
+        .padding(.leading, 12)
+        .background(AppColors.accent.opacity(0.12), in: RoundedRectangle(cornerRadius: 12, style: .continuous))
+        .accessibilityElement(children: .contain)
+    }
+}
+
+/// Quick picks under the title. Tapping one adds its words to the title, where it's read like typing.
+private struct SuggestionChips: View {
+    let suggestions: [String]
+    let onPick: (String) -> Void
+
+    var body: some View {
+        ScrollView(.horizontal, showsIndicators: false) {
+            HStack(spacing: 8) {
+                ForEach(suggestions, id: \.self) { phrase in
+                    Button {
+                        onPick(phrase)
+                    } label: {
+                        Text(phrase)
+                            .font(HandFont.callout)
+                            .foregroundStyle(AppColors.textPrimary)
+                            .padding(.horizontal, 12)
+                            .frame(minHeight: 36)
+                            .overlay(Capsule().strokeBorder(AppColors.accent.opacity(0.5), lineWidth: 1))
+                            .contentShape(Capsule())
+                    }
+                    .buttonStyle(.plain)
+                    .accessibilityHint("Adds “\(phrase)” to the title")
+                }
+            }
+            .padding(.horizontal, 16)
+        }
+    }
+}
+
+/// "do grocery shopping tomorrow at 4 pm", with the day and time in the accent colour.
+private struct ExampleTitlePlaceholder: View {
+    var body: some View {
+        Text("do grocery shopping ")
+            .foregroundStyle(AppColors.textSecondary.opacity(0.7))
+        + Text("tomorrow at 4 pm")
+            .foregroundStyle(AppColors.accentText.opacity(0.8))
+    }
 }

@@ -18,7 +18,18 @@ enum AppIconOption: String, CaseIterable, Identifiable, Codable {
     var id: String { rawValue }
 
     var title: String {
-        rawValue.capitalized
+        switch self {
+        case .orange: "Cheeto Dust"
+        case .green: "Pickle Juice"
+        case .ink: "Void Snack"
+        case .tide: "Pool Noodle"
+        case .blush: "Bubblegum"
+        case .grape: "Grape Drama"
+        case .berry: "Hot Sauce"
+        case .lemon: "Sour Face"
+        case .mint: "Toothpaste"
+        case .cocoa: "Burnt Toast"
+        }
     }
 
     var isPremium: Bool {
@@ -28,9 +39,9 @@ enum AppIconOption: String, CaseIterable, Identifiable, Codable {
         }
     }
 
-    /// `nil` uses the primary app icon from `AppIcon`.
+    /// The .appiconset name; `nil` uses the primary app icon from `AppIcon`.
     var alternateIconName: String? {
-        self == .orange ? nil : title
+        self == .orange ? nil : rawValue.capitalized
     }
 
     var previewImageName: String {

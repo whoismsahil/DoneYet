@@ -6,8 +6,6 @@ extension WidgetReminder {
     init(reminder: Reminder, at date: Date) {
         // A paused reminder shows no button and no schedule.
         let state: ReminderState = reminder.isPaused ? .upcoming : reminder.state(at: date)
-        let emoji = ReminderEmojiStyle.normalized(reminder.iconEmoji)
-        let palette = ReminderEmojiStyle.palette(for: emoji)
 
         self.init(
             id: reminder.id,
@@ -21,11 +19,7 @@ extension WidgetReminder {
             repeatType: reminder.repeatType,
             hasScheduledDate: reminder.hasScheduledDate,
             showsUpcomingSchedule: state == .upcoming,
-            isPaused: reminder.isPaused,
-            iconEmoji: emoji,
-            showsIconOnWidget: reminder.showsIconOnWidget,
-            accentHex: palette?.backgroundHex,
-            textHex: palette?.textHex
+            isPaused: reminder.isPaused
         )
     }
 }

@@ -18,10 +18,6 @@ struct AppIconCustomizationSheet: View {
         NavigationStack {
             ScrollView {
                 VStack(alignment: .leading, spacing: 28) {
-                    Text("Orange and Green are free. The rest are included with Pro.")
-                        .font(.system(size: 15))
-                        .foregroundStyle(AppColors.textSecondary)
-
                     iconSection(title: "Free", icons: AppIconOption.included)
                     iconSection(title: "Pro", icons: AppIconOption.premium)
                 }
@@ -34,12 +30,12 @@ struct AppIconCustomizationSheet: View {
             .toolbarBackground(AppColors.pageBackground, for: .navigationBar)
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
-                    Button("Cancel") {
+                    CancelToolbarButton {
                         dismiss()
                     }
                 }
                 ToolbarItem(placement: .confirmationAction) {
-                    Button(role: .confirm) {
+                    ConfirmToolbarButton {
                         applySelection()
                     }
                     .disabled(pendingSelection == AppIconManager.resolvedCurrent())
@@ -61,13 +57,14 @@ struct AppIconCustomizationSheet: View {
             }
         }
         .presentationDetents([.large])
+        .presentationBackground(AppColors.pageBackground)
         .presentationDragIndicator(.visible)
     }
 
     private func iconSection(title: String, icons: [AppIconOption]) -> some View {
         VStack(alignment: .leading, spacing: 12) {
             Text(title)
-                .font(.system(size: 13, weight: .semibold))
+                .font(HandFont.meta)
                 .foregroundStyle(AppColors.textSecondary)
 
             LazyVGrid(columns: columns, spacing: 16) {
@@ -109,7 +106,7 @@ struct AppIconCustomizationSheet: View {
                 }
 
                 Text(icon.title)
-                    .font(.caption)
+                    .font(HandFont.caption)
                     .foregroundStyle(pendingSelection == icon ? AppColors.textPrimary : AppColors.textSecondary)
                     .lineLimit(1)
             }

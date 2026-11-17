@@ -14,7 +14,6 @@ final class HistoryViewModel {
         let title: String
         let time: String
         let repeatType: RepeatType
-        let iconEmoji: String
     }
 
     private(set) var sections: [Section] = []
@@ -58,6 +57,16 @@ final class HistoryViewModel {
         selectedIDs.contains(id)
     }
 
+    /// Long-pressing an item and choosing Select starts selecting, with that item already chosen.
+    func beginSelection(with id: UUID) {
+        isSelecting = true
+        selectedIDs = [id]
+    }
+
+    var allSelected: Bool {
+        selectedCount == itemCount
+    }
+
     func selectAll() {
         selectedIDs = Set(sections.flatMap(\.items).map(\.id))
     }
@@ -84,6 +93,20 @@ final class HistoryViewModel {
             guard let record = try service.completionRecords().first(where: { $0.id == id }) else { return }
             try service.restore(from: record)
             restored = true
+        }
+        return restored
+    }
+
+    /// Restores every selected item. Returns how many came back.
+    func restoreSelected() -> Int {
+        let ids = selectedIDs
+        clearSelection()
+        var restored = 0
+        perform {
+            for record in try service.completionRecords() where ids.contains(record.id) {
+                try service.restore(from: record)
+                restored += 1
+            }
         }
         return restored
     }
@@ -118,8 +141,7 @@ final class HistoryViewModel {
                         id: record.id,
                         title: record.title,
                         time: record.completedAt.formatted(date: .omitted, time: .shortened),
-                        repeatType: record.repeatType,
-                        iconEmoji: record.iconEmoji
+                        repeatType: record.repeatType
                     )
                 }
             )

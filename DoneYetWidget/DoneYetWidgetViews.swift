@@ -7,42 +7,17 @@ struct DoneYetWidgetEntryView: View {
 
     let entry: DoneYetWidgetEntry
 
-    private var theme: WidgetTheme {
-        entry.theme
-    }
-
     private var pet: WidgetPet {
         entry.pet
     }
 
-    private var usesEmojiColor: Bool {
-        entry.usesEmojiColor
-    }
-
-    private var emojiPalette: ReminderEmojiStyle.Palette? {
-        guard usesEmojiColor else { return nil }
-        if let palette = ReminderEmojiStyle.palette(for: displayedReminder?.iconEmoji) {
-            return palette
-        }
-        if let backgroundHex = displayedReminder?.accentHex,
-           let textHex = displayedReminder?.textHex {
-            return ReminderEmojiStyle.Palette(backgroundHex: backgroundHex, textHex: textHex)
-        }
-        return nil
-    }
-
+    /// A pale tint of the accent, with a deep shade of it for text, button and pet.
     private var canvasBackground: Color {
-        if let hex = emojiPalette?.backgroundHex {
-            return Color(hex: hex)
-        }
-        return theme.background
+        Color(hex: entry.accent.widgetBackgroundHex)
     }
 
     private var canvasForeground: Color {
-        if let hex = emojiPalette?.textHex {
-            return Color(hex: hex)
-        }
-        return theme.text
+        Color(hex: entry.accent.widgetTextHex)
     }
 
     private var displayedReminder: WidgetReminder? {
@@ -101,8 +76,6 @@ struct DoneYetWidgetEntryView: View {
             repeatType: reminder.repeatType,
             hasScheduledDate: reminder.hasScheduledDate,
             showsUpcomingSchedule: reminder.showsUpcomingSchedule,
-            iconEmoji: reminder.iconEmoji,
-            showsIconOnWidget: reminder.showsIconOnWidget,
             isPetPopped: entry.isPetPopped
         )
     }
@@ -117,8 +90,6 @@ struct DoneYetWidgetEntryView: View {
             repeatType: .never,
             hasScheduledDate: false,
             showsUpcomingSchedule: false,
-            iconEmoji: nil,
-            showsIconOnWidget: false,
             isPetPopped: false
         )
     }
@@ -132,32 +103,22 @@ struct DoneYetWidgetEntryView: View {
         repeatType: RepeatType,
         hasScheduledDate: Bool,
         showsUpcomingSchedule: Bool,
-        iconEmoji: String?,
-        showsIconOnWidget: Bool,
         isPetPopped: Bool
     ) -> some View {
         ZStack(alignment: .topLeading) {
-            GeometryReader { _ in
+            GeometryReader { proxy in
                 ZStack(alignment: .topLeading) {
                     Circle()
                         .fill(AppColors.widgetCircle)
                         .frame(width: circleSize, height: circleSize)
-                        .position(circleCenter(for: family))
+                        .position(circleCenter(for: family, width: proxy.size.width))
                         .opacity((!isCompleted && !showsUpcomingSchedule) ? 1 : 0)
                         .allowsHitTesting(false)
 
                     VStack(alignment: .leading, spacing: 0) {
                         HStack(alignment: .top, spacing: titleCheckmarkSpacing) {
-                            if showsIconOnWidget, let iconEmoji, ReminderEmojiStyle.normalized(iconEmoji) != nil {
-                                ReminderEmojiGlyph(
-                                    emoji: iconEmoji,
-                                    size: family == .systemLarge ? 36 : 22,
-                                    white: false
-                                )
-                                .padding(.top, 1)
-                            }
 
-                            WidgetTitleText(title: title, size: titleSize, color: canvasForeground, lineLimit: titleLineLimit)
+                            WidgetTitleText(title: title, size: titleSize, color: canvasForeground, lineLimit: titleLineLimit, isDone: isCompleted)
 
                             if isCompleted {
                                 CompletedCheckmark(foreground: canvasForeground, size: completedCheckmarkSize)
@@ -226,7 +187,7 @@ struct DoneYetWidgetEntryView: View {
         VStack(alignment: .trailing, spacing: 0) {
             ForEach(Array(actionLines(for: buttonText).enumerated()), id: \.offset) { _, line in
                 Text(line)
-                    .font(AppFont.sfMono(actionSize, weight: .regular))
+                    .font(AppFont.hand(actionSize))
                     .foregroundStyle(canvasForeground)
                     .frame(height: actionSize, alignment: .center)
             }
@@ -235,14 +196,14 @@ struct DoneYetWidgetEntryView: View {
     }
 
     private var petHeight: CGFloat {
-        family == .systemLarge ? WidgetLayout.petHeight * WidgetLayout.petScaleLarge : WidgetLayout.petHeight
+        isLargeFamily ? WidgetLayout.petHeight * WidgetLayout.petScaleLarge : WidgetLayout.petHeight
     }
 
     private var petTop: CGFloat {
         switch family {
         case .systemSmall: WidgetLayout.petTopSmall
         case .systemMedium: WidgetLayout.petTopMedium
-        case .systemLarge: WidgetLayout.petTopLarge
+        case .systemLarge, .systemExtraLarge: WidgetLayout.petTopLarge
         default: WidgetLayout.petTopSmall
         }
     }
@@ -250,27 +211,28 @@ struct DoneYetWidgetEntryView: View {
     private var petTrailing: CGFloat {
         switch family {
         case .systemSmall: WidgetLayout.petTrailingSmall
-        case .systemLarge: WidgetLayout.petTrailingLarge
+        case .systemLarge, .systemExtraLarge: WidgetLayout.petTrailingLarge
         default: WidgetLayout.petTrailingMedium
         }
     }
 
     private var titleCheckmarkSpacing: CGFloat {
-        family == .systemLarge ? WidgetLayout.titleCheckmarkSpacingLarge : WidgetLayout.titleCheckmarkSpacing
+        isLargeFamily ? WidgetLayout.titleCheckmarkSpacingLarge : WidgetLayout.titleCheckmarkSpacing
     }
 
     private var nextCaptionSize: CGFloat {
-        family == .systemLarge ? WidgetLayout.nextCaptionSizeLarge : WidgetLayout.nextCaptionSize
+        isLargeFamily ? WidgetLayout.nextCaptionSizeLarge : WidgetLayout.nextCaptionSize
     }
 
+    /// The scheduled time's digits, sized to match the DONE YET? text.
     private var nextTimeSize: CGFloat {
-        family == .systemLarge ? WidgetLayout.largeActionSize : WidgetLayout.smallActionSize
+        actionSize
     }
 
     private var titleLineLimit: Int {
         switch family {
         case .systemSmall, .systemMedium: 3
-        case .systemLarge: 4
+        case .systemLarge, .systemExtraLarge: 4
         default: 2
         }
     }
@@ -278,29 +240,48 @@ struct DoneYetWidgetEntryView: View {
     private var completedCheckmarkSize: CGFloat {
         switch family {
         case .systemSmall: WidgetLayout.checkmarkSize
-        case .systemLarge: WidgetLayout.largeCheckmarkSize
+        case .systemLarge, .systemExtraLarge: WidgetLayout.largeCheckmarkSize
         default: WidgetLayout.mediumCheckmarkSize
         }
     }
 
     private var circleSize: CGFloat {
-        family == .systemLarge ? WidgetLayout.largeCircleSize : WidgetLayout.smallCircleSize
+        isLargeFamily ? WidgetLayout.largeCircleSize : WidgetLayout.smallCircleSize
     }
 
     private var titleSize: CGFloat {
         switch family {
-        case .systemLarge: WidgetLayout.largeTitleSize
+        case .systemLarge, .systemExtraLarge: WidgetLayout.largeTitleSize
         case .systemMedium: WidgetLayout.mediumTitleSize
         default: WidgetLayout.smallTitleSize
         }
     }
 
+    /// The DONE YET? text size.
     private var actionSize: CGFloat {
-        family == .systemLarge ? WidgetLayout.largeActionSize : WidgetLayout.smallActionSize
+        let base: CGFloat
+        switch family {
+        case .systemLarge, .systemExtraLarge: base = WidgetLayout.largeActionSize
+        case .systemMedium: base = WidgetLayout.mediumActionSize
+        default: base = WidgetLayout.smallActionSize
+        }
+        return base + WidgetLayout.doneButtonExtra
     }
 
-    private func circleCenter(for family: WidgetFamily) -> CGPoint {
+    /// Large and extra large share one layout; extra large is just wider.
+    private var isLargeFamily: Bool {
+        family == .systemLarge || family == .systemExtraLarge
+    }
+
+    private func circleCenter(for family: WidgetFamily, width: CGFloat) -> CGPoint {
         switch family {
+        case .systemExtraLarge:
+            // Same distance from the right edge as on the large widget.
+            let largeWidth: CGFloat = 364
+            return CGPoint(
+                x: width - (largeWidth - WidgetLayout.largeCircleLeft - circleSize / 2),
+                y: WidgetLayout.largeCircleTop + circleSize / 2
+            )
         case .systemMedium:
             return CGPoint(
                 x: WidgetLayout.mediumCircleLeft + circleSize / 2,

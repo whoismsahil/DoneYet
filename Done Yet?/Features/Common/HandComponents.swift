@@ -1,0 +1,336 @@
+import SwiftUI
+
+/// The large centred title at the top of each tab, with an optional count.
+struct ScreenTitle: View {
+    let title: String
+    var count: Int?
+    /// Lets VoiceOver open a pull-down search, since it can't pull.
+    var onSearch: (() -> Void)?
+
+    var body: some View {
+        HStack(alignment: .top, spacing: 4) {
+            // An invisible copy of the count on the left keeps the title centred on screen.
+            countLabel.hidden()
+            Text(title)
+                .font(HandFont.screenTitle)
+                .foregroundStyle(AppColors.accent)
+                .lineLimit(1)
+            countLabel
+        }
+        .headerContainer()
+        .accessibilityElement(children: .combine)
+        .accessibilityAddTraits(.isHeader)
+        .accessibilityAction(named: "Search") { onSearch?() }
+    }
+
+    @ViewBuilder
+    private var countLabel: some View {
+        if let count {
+            Text("(\(count))")
+                .font(HandFont.meta)
+                .foregroundStyle(AppColors.textPrimary)
+                .padding(.top, 4)
+        }
+    }
+}
+
+/// The hand-drawn circle; it gains a tick when done. Tapping completes the reminder.
+struct ReminderCheckbox: View {
+    let isDone: Bool
+    var action: (() -> Void)?
+
+    var body: some View {
+        Button {
+            action?()
+        } label: {
+            Image(isDone ? "CheckCircleDone" : "CheckCircle")
+                .foregroundStyle(AppColors.accent)
+                .opacity(isDone ? 0.5 : 1)
+                .frame(width: 44, height: 44)
+                .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .disabled(isDone || action == nil)
+        .accessibilityLabel(isDone ? "Done" : "Mark done")
+    }
+}
+
+/// One reminder: checkbox, handwritten title, and an optional date line in the same colour.
+/// Done reminders are struck through and faded.
+struct HandReminderRow: View {
+    let title: String
+    var subtitle: String?
+    let isDone: Bool
+    var onComplete: (() -> Void)?
+    var onOpen: (() -> Void)?
+
+    var body: some View {
+        HStack(alignment: .top, spacing: 8) {
+            ReminderCheckbox(isDone: isDone, action: onComplete)
+                .padding(.top, -8)
+
+            VStack(alignment: .leading, spacing: 4) {
+                Text(title)
+                    .font(HandFont.body)
+                    .foregroundStyle(isDone ? AppColors.textSecondary : AppColors.textPrimary)
+                    .strikethrough(isDone, color: AppColors.textSecondary)
+                    .multilineTextAlignment(.leading)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+
+                if let subtitle {
+                    Text(subtitle)
+                        .font(HandFont.meta)
+                        .foregroundStyle(isDone ? AppColors.textSecondary : AppColors.accentText)
+                }
+            }
+            .contentShape(Rectangle())
+            .onTapGesture { onOpen?() }
+            .accessibilityElement(children: .combine)
+            .accessibilityAddTraits(onOpen == nil ? [] : .isButton)
+        }
+        .padding(.vertical, 8)
+    }
+}
+
+extension View {
+    /// List row chrome for the handwritten lists: page background, no separators, shared side margins.
+    func handListRow() -> some View {
+        listRowBackground(Color.clear)
+            .listRowSeparator(.hidden)
+            // The 44pt checkbox frame centres a 24pt circle, so 10pt here puts the circle 20pt in.
+            .listRowInsets(EdgeInsets(top: 0, leading: AppLayout.sideMargin - 10, bottom: 0, trailing: AppLayout.sideMargin))
+    }
+}
+
+extension Reminder {
+    /// The orange line under a reminder: "Every day", "Tomorrow - 4:00 PM", "Friday 27, 12:00 PM".
+    func scheduleLine(relativeTo now: Date = .now, calendar: Calendar = .current) -> String? {
+        let time = scheduleSummary
+
+        if repeats {
+            let repeatText = switch repeatType {
+            case .everyDay: "Every day"
+            case .everyWeek: "Every week"
+            case .everyMonth: "Every month"
+            case .everyYear: "Every year"
+            default: repeatSummary
+            }
+            if isPaused { return "\(repeatText) - paused" }
+            return [repeatText, time].compactMap { $0 }.joined(separator: " - ")
+        }
+
+        guard let next = nextOccurrence ?? scheduledDate else { return time }
+        let day = Self.dayLabel(for: next, relativeTo: now, calendar: calendar)
+        guard let time else { return day }
+        return day == "Today" || day == "Tomorrow" ? "\(day) - \(time)" : "\(day), \(time)"
+    }
+
+    static func dayLabel(for date: Date, relativeTo now: Date, calendar: Calendar) -> String {
+        if calendar.isDate(date, inSameDayAs: now) { return "Today" }
+        if let tomorrow = calendar.date(byAdding: .day, value: 1, to: now), calendar.isDate(date, inSameDayAs: tomorrow) {
+            return "Tomorrow"
+        }
+        if let yesterday = calendar.date(byAdding: .day, value: -1, to: now), calendar.isDate(date, inSameDayAs: yesterday) {
+            return "Yesterday"
+        }
+        let sameYear = calendar.isDate(date, equalTo: now, toGranularity: .year)
+        return date.formatted(sameYear ? .dateTime.weekday(.wide).day() : .dateTime.weekday(.wide).day().month().year())
+    }
+}
+
+extension View {
+    /// Long-press menu for a reminder row. Nothing is attached when there's no live reminder.
+    @ViewBuilder
+    func reminderActions(
+        _ reminder: Reminder?,
+        onEdit: @escaping (Reminder) -> Void,
+        onComplete: ((Reminder) -> Void)?,
+        onPauseToggle: @escaping (Reminder) -> Void,
+        onDelete: @escaping (Reminder) -> Void
+    ) -> some View {
+        if let reminder {
+            contextMenu {
+                Button("Edit", systemImage: "pencil") { onEdit(reminder) }
+                if let onComplete {
+                    Button("Mark Done", systemImage: "checkmark") { onComplete(reminder) }
+                }
+                if reminder.repeats {
+                    if reminder.isPaused {
+                        Button("Resume", systemImage: "play") { onPauseToggle(reminder) }
+                    } else {
+                        Button("Pause", systemImage: "pause") { onPauseToggle(reminder) }
+                    }
+                }
+                Button("Delete", systemImage: "trash", role: .destructive) { onDelete(reminder) }
+            }
+        } else {
+            self
+        }
+    }
+
+    /// Asks before deleting; History keeps past completions either way.
+    func deleteReminderConfirmation(_ reminder: Binding<Reminder?>, onConfirm: @escaping (Reminder) -> Void) -> some View {
+        confirmationDialog(
+            "Delete this reminder?",
+            isPresented: Binding(get: { reminder.wrappedValue != nil }, set: { if !$0 { reminder.wrappedValue = nil } }),
+            titleVisibility: .visible,
+            presenting: reminder.wrappedValue
+        ) { item in
+            Button("Delete", role: .destructive) {
+                onConfirm(item)
+                reminder.wrappedValue = nil
+            }
+            Button("Cancel", role: .cancel) { reminder.wrappedValue = nil }
+        } message: { item in
+            Text("“\(item.title)” will be deleted. Past completions stay in History.")
+        }
+    }
+}
+
+/// Handwritten search field that sits under a screen title.
+struct HandSearchField: View {
+    @Binding var text: String
+    let prompt: String
+    @FocusState private var isFocused: Bool
+
+    var body: some View {
+        HStack(spacing: 8) {
+            Image("SearchIcon")
+                .foregroundStyle(AppColors.textSecondary)
+                .accessibilityHidden(true)
+            TextField(prompt, text: $text)
+                .font(HandFont.body)
+                .foregroundStyle(AppColors.textPrimary)
+                .autocorrectionDisabled()
+                .submitLabel(.search)
+                .focused($isFocused)
+            if !text.isEmpty {
+                Button {
+                    text = ""
+                } label: {
+                    Image(systemName: "xmark.circle.fill")
+                        .foregroundStyle(AppColors.textSecondary)
+                        .frame(width: 44, height: 44)
+                        .contentShape(Rectangle())
+                }
+                .buttonStyle(.plain)
+                .accessibilityLabel("Clear search")
+            }
+        }
+        .padding(.leading, 12)
+        .frame(minHeight: 44)
+        .background(AppColors.cardBackground, in: Capsule())
+    }
+}
+
+extension View {
+    /// Shows the search field once the list is pulled down past its top, and hides it again as soon
+    /// as the list scrolls down, unless it's still filtering.
+    func pullToSearch(isVisible: Binding<Bool>, text: String) -> some View {
+        onScrollGeometryChange(for: CGFloat.self) { geometry in
+            geometry.contentOffset.y + geometry.contentInsets.top
+        } action: { _, offset in
+            if offset < -56, !isVisible.wrappedValue {
+                withAnimation(.snappy) { isVisible.wrappedValue = true }
+            } else if offset > 16, isVisible.wrappedValue, text.isEmpty {
+                withAnimation(.snappy) { isVisible.wrappedValue = false }
+            }
+        }
+    }
+
+    /// Row chrome for the search field: the shared side margin each side.
+    func searchFieldRow() -> some View {
+        listRowBackground(Color.clear)
+            .listRowSeparator(.hidden)
+            .listRowInsets(EdgeInsets(top: 0, leading: AppLayout.sideMargin, bottom: 8, trailing: AppLayout.sideMargin))
+    }
+}
+
+/// Shared "nothing matches" line for filtered lists.
+struct NoMatchesRow: View {
+    let text: String
+
+    var body: some View {
+        Text(text)
+            .font(HandFont.callout)
+            .foregroundStyle(AppColors.textSecondary)
+            .frame(maxWidth: .infinity)
+            .padding(.top, 48)
+            .handListRow()
+    }
+}
+
+extension String {
+    /// Whether this title matches what was typed in a search field. An empty query matches everything.
+    func matchesSearch(_ query: String) -> Bool {
+        let query = query.trimmingCharacters(in: .whitespaces)
+        return query.isEmpty || localizedCaseInsensitiveContains(query)
+    }
+}
+
+/// The hand-drawn + on a glass circle. Opens a new reminder (or the paywall at the free limit).
+struct AddReminderButton: View {
+    @Environment(AppNavigation.self) private var navigation
+    @Environment(PurchaseService.self) private var purchaseService
+    var size: CGFloat = 56
+
+    var body: some View {
+        Button {
+            navigation.addReminder(purchaseService: purchaseService)
+        } label: {
+            Image("Plus")
+                .resizable()
+                .scaledToFit()
+                .frame(width: size * 0.56, height: size * 0.56)
+                .foregroundStyle(AppColors.accent)
+                .frame(width: size, height: size)
+                .glassEffect(.regular.interactive(), in: Circle())
+        }
+        .buttonStyle(.plain)
+        .accessibilityLabel("Add Reminder")
+    }
+}
+
+/// The hand-drawn cross that closes or cancels a sheet.
+struct CancelToolbarButton: View {
+    var label = "Cancel"
+    let action: () -> Void
+
+    var body: some View {
+        Button(action: action) {
+            Image("IconCross")
+                .resizable()
+                .scaledToFit()
+                .frame(width: 16, height: 16)
+                .foregroundStyle(AppColors.textPrimary)
+        }
+        .accessibilityLabel(label)
+    }
+}
+
+/// The hand-drawn tick that confirms a sheet.
+struct ConfirmToolbarButton: View {
+    var label = "Done"
+    let action: () -> Void
+
+    var body: some View {
+        Button(action: action) {
+            Image("IconTick")
+                .resizable()
+                .scaledToFit()
+                .frame(width: 20, height: 16)
+                .foregroundStyle(AppColors.accent)
+        }
+        .accessibilityLabel(label)
+    }
+}
+
+extension View {
+    /// The header block every tab shares: 64pt tall, 8pt above, 16pt below.
+    func headerContainer() -> some View {
+        frame(maxWidth: .infinity)
+            .frame(height: AppLayout.headerHeight)
+            .padding(.top, 8)
+            .padding(.bottom, 16)
+    }
+}

@@ -16,7 +16,8 @@ struct DoneYetReminderWidget: Widget {
         }
         .configurationDisplayName("Reminder")
         .description("Shows one reminder. Tap Done Yet? when you’re finished.")
-        .supportedFamilies([.systemSmall, .systemMedium, .systemLarge])
+        // Extra large appears where the system offers it (iPad and Mac today).
+        .supportedFamilies([.systemSmall, .systemMedium, .systemLarge, .systemExtraLarge])
         .contentMarginsDisabled()
     }
 }

@@ -1,11 +1,39 @@
 import SwiftData
 import SwiftUI
+import UIKit
 
 @main
 struct DoneYetApp: App {
     init() {
+        AccentOption.migrateFromStandardDefaults()
         AppFont.registerFonts()
         ReminderChangeNotifier.startObserving()
+        Self.styleBars()
+    }
+
+    /// Bar titles and bar buttons are drawn by UIKit, so they get the handwritten face here.
+    private static func styleBars() {
+        func hand(_ style: UIFont.TextStyle, plus extra: CGFloat) -> UIFont? {
+            UIFont(name: HandFont.name, size: UIFont.preferredFont(forTextStyle: style).pointSize + extra)
+                .map { UIFontMetrics(forTextStyle: style).scaledFont(for: $0) }
+        }
+        guard let title = hand(.headline, plus: 4), let largeTitle = hand(.largeTitle, plus: 6),
+              let button = hand(.body, plus: 2) else { return }
+
+        let standard = UINavigationBarAppearance()
+        standard.configureWithDefaultBackground()
+        let scrollEdge = UINavigationBarAppearance()
+        scrollEdge.configureWithTransparentBackground()
+        for appearance in [standard, scrollEdge] {
+            appearance.titleTextAttributes = [.font: title]
+            appearance.largeTitleTextAttributes = [.font: largeTitle]
+            appearance.buttonAppearance.normal.titleTextAttributes = [.font: button]
+            appearance.doneButtonAppearance.normal.titleTextAttributes = [.font: button]
+        }
+        let bar = UINavigationBar.appearance()
+        bar.standardAppearance = standard
+        bar.compactAppearance = standard
+        bar.scrollEdgeAppearance = scrollEdge
     }
 
     var body: some Scene {
@@ -18,45 +46,50 @@ struct DoneYetApp: App {
 
 private struct AppRootView: View {
     @Environment(\.scenePhase) private var scenePhase
-    @Environment(\.modelContext) private var modelContext
     @State private var notificationService = NotificationService()
     @State private var appearanceManager = AppearanceManager()
-    @State private var widgetThemeManager = WidgetThemeManager()
+    @State private var petManager = WidgetPetManager()
     @State private var purchaseService = PurchaseService()
     @State private var navigation = AppNavigation()
     @State private var toast = AppToastBanner()
 
+    @AppStorage(AccentOption.storageKey, store: AccentOption.store) private var accent = AccentOption.tangerine.rawValue
+
     var body: some View {
         @Bindable var navigation = navigation
         RootView()
+            // Colours read the accent when they resolve; a new identity redraws everything with it.
+            .id(accent)
             .environment(notificationService)
             .environment(appearanceManager)
-            .environment(widgetThemeManager)
+            .environment(petManager)
             .environment(purchaseService)
             .environment(navigation)
             .environment(toast)
+            .font(HandFont.body)
+            .tint(AppColors.accent)
             .preferredColorScheme(appearanceManager.colorScheme)
-            .sheet(isPresented: $navigation.isSearchPresented) {
-                GlobalSearchView()
-                    .environment(navigation)
-                    .environment(purchaseService)
-                    .environment(notificationService)
-                    .environment(\.modelContext, modelContext)
-            }
             .sheet(item: $navigation.editorMode) { mode in
                 ReminderEditorView(mode: mode) {
                     toast.show("Saved")
                 }
+                    .presentationBackground(AppColors.pageBackground)
+                    .presentationDragIndicator(.visible)
                     .environment(purchaseService)
                     .environment(notificationService)
+                    .tint(AppColors.accent)
             }
             .sheet(item: $navigation.sheet) { sheet in
+                Group {
                 switch sheet {
-                case .widgetColor:
-                    WidgetCustomizationSheet(themeManager: widgetThemeManager, section: .color)
+                case .accent:
+                    AccentColorSheet()
                         .environment(purchaseService)
+                        .presentationDetents([.medium, .large])
+                        .presentationBackground(AppColors.pageBackground)
+                        .presentationDragIndicator(.visible)
                 case .pets:
-                    WidgetCustomizationSheet(themeManager: widgetThemeManager, section: .pets)
+                    PetPickerSheet(petManager: petManager)
                         .environment(purchaseService)
                 case .appIcon:
                     AppIconCustomizationSheet()
@@ -64,6 +97,9 @@ private struct AppRootView: View {
                 case .paywall:
                     ProPaywallView(purchaseService: purchaseService)
                 }
+                }
+                .tint(AppColors.accent)
+                .presentationBackground(AppColors.pageBackground)
             }
             .onChange(of: scenePhase, initial: true) { _, newPhase in
                 guard newPhase == .active else { return }

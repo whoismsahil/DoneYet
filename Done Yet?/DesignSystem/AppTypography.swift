@@ -1,44 +1,30 @@
 import SwiftUI
 
-enum AppTypography {
-    static func appTitle() -> Font {
-        AppFont.instrument(34, weight: .bold)
+/// Schoolbell, the app's handwritten face. Every style scales with Dynamic Type. Schoolbell runs
+/// small, so sizes sit a step above the matching system style.
+enum HandFont {
+    static let name = "Schoolbell"
+
+    static func size(_ size: CGFloat, relativeTo style: Font.TextStyle) -> Font {
+        AppFont.registerFonts()
+        return .custom(name, size: size, relativeTo: style)
     }
 
-    static func sectionTitle() -> Font {
-        AppFont.instrument(22, weight: .bold)
-    }
-
-    static func reminderTitle() -> Font {
-        AppFont.instrument(17, weight: .bold)
-    }
-
-    static func body() -> Font {
-        AppFont.instrument(16, weight: .regular)
-    }
-
-    static func metadata() -> Font {
-        AppFont.mono(11, weight: .medium)
-    }
-
-    static func buttonLabel() -> Font {
-        AppFont.mono(13, weight: .bold)
-    }
-
-    static func widgetPreviewTitle() -> Font {
-        AppFont.instrument(20, weight: .bold)
-    }
-
-    static func widgetPreviewButton() -> Font {
-        AppFont.mono(12, weight: .bold)
-    }
-
-    static func pixelLabel() -> Font {
-        AppFont.mono(10, weight: .medium)
-    }
+    static let screenTitle = size(44, relativeTo: .largeTitle)
+    static let dayTitle = size(40, relativeTo: .largeTitle)
+    static let dayOption = size(24, relativeTo: .title2)
+    static let title = size(24, relativeTo: .title3)
+    static let body = size(20, relativeTo: .body)
+    static let callout = size(18, relativeTo: .callout)
+    static let meta = size(16, relativeTo: .footnote)
+    static let caption = size(14, relativeTo: .caption)
 }
 
-enum AppTextStyle {
-    static let uppercaseTracking: CGFloat = 1.2
-    static let headlineTracking: CGFloat = 0.6
+enum AppLayout {
+    /// Left and right margin for content on every tab.
+    static let sideMargin: CGFloat = 20
+    /// Height of every tab's title row (see `headerContainer()`).
+    static let headerHeight: CGFloat = 64
+    /// Bottom space lists keep clear so their last row can scroll above the floating + button.
+    static let floatingButtonClearance: CGFloat = 88
 }

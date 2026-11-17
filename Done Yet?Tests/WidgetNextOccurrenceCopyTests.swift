@@ -89,18 +89,27 @@ struct WidgetNextOccurrenceCopyTests {
         #expect(copy?.meridiem == "PM")
     }
 
-    @Test func neverUpcomingWithDateUsesWeekdayDayMonth() {
+    @Test func neverUpcomingWithDateUsesRelativeLabel() {
         let now = date(2026, 8, 19, hour: 9)
-        let next = date(2026, 8, 28, hour: 9)
-        let copy = WidgetNextOccurrenceCopy.make(
+        let nextTomorrow = date(2026, 8, 20, hour: 0)
+        let copyTomorrow = WidgetNextOccurrenceCopy.make(
             repeatType: .never,
-            nextOccurrence: next,
+            nextOccurrence: nextTomorrow,
             hasScheduledDate: true,
             now: now,
             calendar: calendar
         )
+        #expect(copyTomorrow?.dayLabel == "Tomorrow")
 
-        #expect(copy?.dayLabel == "Fri 28th Aug")
+        let nextFarther = date(2026, 8, 28, hour: 9)
+        let copyFarther = WidgetNextOccurrenceCopy.make(
+            repeatType: .never,
+            nextOccurrence: nextFarther,
+            hasScheduledDate: true,
+            now: now,
+            calendar: calendar
+        )
+        #expect(copyFarther?.dayLabel == "Fri, 28th Aug")
     }
 
     @Test func neverRepeatInThePastReturnsNil() {

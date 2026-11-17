@@ -16,6 +16,7 @@ final class CompletionRecord {
     var reminderHour: Int?
     var reminderMinute: Int?
     var scheduledDate: Date?
+    // Left over from the removed emoji feature; kept so saved data still opens. Unused.
     var iconEmoji: String = ""
     var showsIconOnWidget: Bool = true
 
@@ -31,8 +32,6 @@ final class CompletionRecord {
         self.reminderHour = reminder.reminderHour
         self.reminderMinute = reminder.reminderMinute
         self.scheduledDate = reminder.scheduledDate
-        self.iconEmoji = reminder.iconEmoji
-        self.showsIconOnWidget = reminder.showsIconOnWidget
     }
 
     var repeatType: RepeatType {

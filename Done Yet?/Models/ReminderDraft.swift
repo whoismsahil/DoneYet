@@ -10,8 +10,6 @@ struct ReminderDraft: Equatable {
     var reminderHour: Int?
     var reminderMinute: Int?
     var scheduledDate: Date?
-    var iconEmoji = ""
-    var showsIconOnWidget = true
 }
 
 extension ReminderDraft {
@@ -24,9 +22,7 @@ extension ReminderDraft {
             weekdays: record.weekdays,
             reminderHour: record.reminderHour,
             reminderMinute: record.reminderMinute,
-            scheduledDate: record.scheduledDate,
-            iconEmoji: record.iconEmoji,
-            showsIconOnWidget: record.showsIconOnWidget
+            scheduledDate: record.scheduledDate
         )
     }
 
@@ -39,8 +35,6 @@ extension ReminderDraft {
         reminder.reminderHour = reminderHour
         reminder.reminderMinute = reminderMinute
         reminder.scheduledDate = scheduledDate
-        reminder.iconEmoji = ReminderEmojiStyle.normalized(iconEmoji) ?? ""
-        reminder.showsIconOnWidget = showsIconOnWidget
     }
 
     func hasSameSchedule(as reminder: Reminder) -> Bool {

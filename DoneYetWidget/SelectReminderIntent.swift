@@ -4,13 +4,15 @@ import Foundation
 /// Offers active and paused reminders in "Edit Widget". The stored value is the reminder's ID;
 /// each option is labelled with the reminder's title.
 struct ReminderOptionsProvider: DynamicOptionsProvider {
-    @MainActor
     func results() async throws -> ItemCollection<String> {
-        let service = ReminderService()
-        let reminders = try service.activeReminders() + service.pausedReminders()
+        let pairs: [(id: String, title: String)] = try await MainActor.run {
+            let service = ReminderService()
+            let reminders = try service.activeReminders() + service.pausedReminders()
+            return reminders.map { ($0.id.uuidString, $0.title) }
+        }
         return ItemCollection {
-            ItemSection(items: reminders.map { reminder in
-                IntentItem(reminder.id.uuidString, title: "\(reminder.title)")
+            ItemSection(items: pairs.map { pair in
+                IntentItem(pair.id, title: LocalizedStringResource(stringLiteral: pair.title))
             })
         }
     }

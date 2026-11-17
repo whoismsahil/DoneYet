@@ -30,6 +30,7 @@ final class Reminder {
     var lastCompletedAt: Date?
     /// When the current (or upcoming) occurrence becomes due. See `RecurrenceService`.
     var nextOccurrence: Date?
+    // Left over from the removed emoji feature; kept so saved data still opens. Unused.
     var iconEmoji: String = ""
     var showsIconOnWidget: Bool = true
 
@@ -42,9 +43,7 @@ final class Reminder {
         weekdays: [Int]? = nil,
         reminderHour: Int? = nil,
         reminderMinute: Int? = nil,
-        scheduledDate: Date? = nil,
-        iconEmoji: String = "",
-        showsIconOnWidget: Bool = true
+        scheduledDate: Date? = nil
     ) {
         let now = Date()
         self.id = id
@@ -56,8 +55,6 @@ final class Reminder {
         self.reminderHour = reminderHour
         self.reminderMinute = reminderMinute
         self.scheduledDate = scheduledDate
-        self.iconEmoji = ReminderEmojiStyle.normalized(iconEmoji) ?? ""
-        self.showsIconOnWidget = showsIconOnWidget
         self.createdAt = now
         self.updatedAt = now
         self.isActive = true

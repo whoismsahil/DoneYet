@@ -214,10 +214,6 @@ final class PurchaseService {
         isPro || currentCount < ProLimits.freeReminderLimit
     }
 
-    func canUsePremiumTheme(_ theme: WidgetTheme) -> Bool {
-        isPro || !theme.isPremium
-    }
-
     func canUsePremiumPet(_ pet: WidgetPet) -> Bool {
         isPro || !pet.isPremium
     }
@@ -226,9 +222,10 @@ final class PurchaseService {
         isPro || !icon.isPremium
     }
 
-    var canUseReminderEmoji: Bool {
-        !ProLimits.enforceLimits || isPro
+    func canUseAccent(_ accent: AccentOption) -> Bool {
+        isPro || !accent.isPremium
     }
+
 
     private func openSubscriptionsURL() {
         guard let url = URL(string: "https://apps.apple.com/account/subscriptions") else { return }

@@ -256,4 +256,26 @@ struct RecurrenceServiceTests {
         #expect(next == date(2026, 3, 8, hour: 9, in: newYork))
         #expect(newYork.component(.hour, from: next!) == 9)
     }
+
+    // MARK: - Day membership (Today tab)
+
+    @Test func weeklyFallsOnlyOnItsWeekday() {
+        let reminder = makeReminder(.everyWeek, createdAt: date(2026, 8, 17, hour: 9))
+        #expect(service.occurs(on: date(2026, 8, 24, hour: 12), for: reminder))
+        #expect(!service.occurs(on: date(2026, 8, 25, hour: 12), for: reminder))
+        #expect(!service.occurs(on: date(2026, 8, 16), for: reminder), "Nothing before the anchor day")
+    }
+
+    @Test func oneTimeFallsOnItsScheduledDay() {
+        let reminder = makeReminder(.never, scheduledDate: date(2026, 11, 21), createdAt: date(2026, 11, 14))
+        #expect(service.occurs(on: date(2026, 11, 21, hour: 23), for: reminder))
+        #expect(!service.occurs(on: date(2026, 11, 20), for: reminder))
+    }
+
+    @Test func undatedOneTimeFallsOnItsNextOccurrence() {
+        let reminder = makeReminder(.never, scheduledDate: nil, createdAt: date(2026, 11, 14))
+        #expect(!service.occurs(on: date(2026, 11, 14), for: reminder))
+        reminder.nextOccurrence = date(2026, 11, 15, hour: 22)
+        #expect(service.occurs(on: date(2026, 11, 15), for: reminder))
+    }
 }

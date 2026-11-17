@@ -62,15 +62,11 @@
 				DesignSystem/AppColors.swift,
 				DesignSystem/AppComponents.swift,
 				DesignSystem/AppFont.swift,
-				DesignSystem/AppSpacing.swift,
 				DesignSystem/AppTypography.swift,
-				DesignSystem/FluentCheckmark.swift,
+				DesignSystem/CompletedCheckmark.swift,
 				DesignSystem/Pets.xcassets,
 				DesignSystem/WidgetFace.swift,
-				"Fonts/FiraMono-Bold.ttf",
-				"Fonts/FiraMono-Medium.ttf",
-				"Fonts/FiraMono-Regular.ttf",
-				Fonts/InstrumentSans.ttf,
+				"Fonts/Schoolbell-Regular.ttf",
 				Models/CompletionRecord.swift,
 				Models/Reminder.swift,
 				Models/ReminderDraft.swift,
@@ -80,21 +76,13 @@
 				Shared/AppGroupConstants.swift,
 				Shared/CompleteReminderIntent.swift,
 				Shared/ReminderChangeNotifier.swift,
-				Shared/ReminderEmojiStyle.swift,
 				Shared/ReminderNotifications.swift,
 				Shared/WidgetModels.swift,
 				Shared/WidgetPet.swift,
 				Shared/WidgetReminderMapping.swift,
-				Shared/WidgetTheme.swift,
+				Shared/WidgetPetManager.swift,
 			);
 			target = EC795BE3302F257F00358028 /* DoneYetWidgetExtension */;
-		};
-		EC795BF0302F257F00358028 /* Exceptions for "Done Yet?" folder in "Done Yet?" target */ = {
-			isa = PBXFileSystemSynchronizedBuildFileExceptionSet;
-			membershipExceptions = (
-				Info.plist,
-			);
-			target = EC795BC4302F257E00358028 /* Done Yet? */;
 		};
 /* End PBXFileSystemSynchronizedBuildFileExceptionSet section */
 
@@ -102,7 +90,6 @@
 		EC795BC7302F257E00358028 /* Done Yet? */ = {
 			isa = PBXFileSystemSynchronizedRootGroup;
 			exceptions = (
-				EC795BF0302F257F00358028 /* Exceptions for "Done Yet?" folder in "Done Yet?" target */,
 				EC795BEF302F257F00358028 /* Exceptions for "Done Yet?" folder in "DoneYetWidgetExtension" target */,
 			);
 			path = "Done Yet?";
@@ -469,8 +456,7 @@
 				DEVELOPMENT_TEAM = WUCXB2Z5AH;
 				ENABLE_PREVIEWS = YES;
 				GENERATE_INFOPLIST_FILE = YES;
-				INFOPLIST_FILE = "Done Yet?/Info.plist";
-				INFOPLIST_KEY_UIAppFonts = "Fonts/InstrumentSans.ttf Fonts/FiraMono-Regular.ttf Fonts/FiraMono-Medium.ttf Fonts/FiraMono-Bold.ttf";
+				INFOPLIST_KEY_UIAppFonts = "Fonts/Schoolbell-Regular.ttf";
 				INFOPLIST_KEY_UIApplicationSceneManifest_Generation = YES;
 				INFOPLIST_KEY_UIApplicationSupportsIndirectInputEvents = YES;
 				INFOPLIST_KEY_UILaunchScreen_Generation = YES;
@@ -505,8 +491,7 @@
 				DEVELOPMENT_TEAM = WUCXB2Z5AH;
 				ENABLE_PREVIEWS = YES;
 				GENERATE_INFOPLIST_FILE = YES;
-				INFOPLIST_FILE = "Done Yet?/Info.plist";
-				INFOPLIST_KEY_UIAppFonts = "Fonts/InstrumentSans.ttf Fonts/FiraMono-Regular.ttf Fonts/FiraMono-Medium.ttf Fonts/FiraMono-Bold.ttf";
+				INFOPLIST_KEY_UIAppFonts = "Fonts/Schoolbell-Regular.ttf";
 				INFOPLIST_KEY_UIApplicationSceneManifest_Generation = YES;
 				INFOPLIST_KEY_UIApplicationSupportsIndirectInputEvents = YES;
 				INFOPLIST_KEY_UILaunchScreen_Generation = YES;
@@ -581,7 +566,7 @@
 				GENERATE_INFOPLIST_FILE = YES;
 				INFOPLIST_FILE = DoneYetWidget/Info.plist;
 				INFOPLIST_KEY_CFBundleDisplayName = "Done Yet?";
-				INFOPLIST_KEY_UIAppFonts = "Fonts/InstrumentSans.ttf Fonts/FiraMono-Regular.ttf Fonts/FiraMono-Medium.ttf Fonts/FiraMono-Bold.ttf";
+				INFOPLIST_KEY_UIAppFonts = "Fonts/Schoolbell-Regular.ttf";
 				IPHONEOS_DEPLOYMENT_TARGET = 26.5;
 				LD_RUNPATH_SEARCH_PATHS = (
 					"$(inherited)",
@@ -610,7 +595,7 @@
 				GENERATE_INFOPLIST_FILE = YES;
 				INFOPLIST_FILE = DoneYetWidget/Info.plist;
 				INFOPLIST_KEY_CFBundleDisplayName = "Done Yet?";
-				INFOPLIST_KEY_UIAppFonts = "Fonts/InstrumentSans.ttf Fonts/FiraMono-Regular.ttf Fonts/FiraMono-Medium.ttf Fonts/FiraMono-Bold.ttf";
+				INFOPLIST_KEY_UIAppFonts = "Fonts/Schoolbell-Regular.ttf";
 				IPHONEOS_DEPLOYMENT_TARGET = 26.5;
 				LD_RUNPATH_SEARCH_PATHS = (
 					"$(inherited)",

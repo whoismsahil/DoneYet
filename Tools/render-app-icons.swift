@@ -1,10 +1,9 @@
-// Renders the app icons (primary + alternates), their in-app preview images, the widget pets,
-// and the asset catalog entries for all of them.
+// Renders the app icons (primary + alternates), their in-app preview images, and the asset
+// catalog entries for both.
 //
 // Every icon is a cat: a chunky, softly rounded head with ears and two vertical pill eyes, on a
-// single flat background tinted to match. Each colour option is a different cat — head shape,
-// ears, tilt and eyes all vary. The pets share the look: one flat silhouette (tinted at runtime)
-// with the same pill eyes cut out of it.
+// single flat background tinted to match. Each colour option is a different cat: head shape,
+// ears, tilt and eyes all vary.
 //
 // Usage (from the repository root):
 //   swift Tools/render-app-icons.swift
@@ -118,7 +117,7 @@ func fillRounded(_ points: [CGPoint], roundness: CGFloat, in context: CGContext)
     context.drawPath(using: .fillStroke)
 }
 
-func drawCat(_ cat: Cat, in context: CGContext, cutsEyes: Bool = false) {
+func drawCat(_ cat: Cat, in context: CGContext) {
     context.saveGState()
     // The head sits slightly low so the ears have room; y points down.
     context.translateBy(x: 512, y: 560)
@@ -137,19 +136,12 @@ func drawCat(_ cat: Cat, in context: CGContext, cutsEyes: Bool = false) {
     context.addPath(CGPath(roundedRect: head, cornerWidth: cat.headCorner, cornerHeight: cat.headCorner, transform: nil))
     context.fillPath()
 
-    drawEyes(gap: cat.eyeGap, y: cat.eyeY, height: cat.eyeHeight, cut: cutsEyes, in: context)
-    context.restoreGState()
-}
-
-/// Two vertical pill eyes: white on an icon, cut out of a pet's silhouette.
-func drawEyes(x: CGFloat = 0, gap: CGFloat, y: CGFloat, height: CGFloat, cut: Bool, in context: CGContext) {
-    context.saveGState()
-    if cut { context.setBlendMode(.clear) }
+    // Two vertical pill eyes.
+    let eyeWidth = cat.eyeHeight * 0.44
     context.setFillColor(CGColor(gray: 1, alpha: 1))
-    let width = height * 0.44
-    for eyeX in [x - gap / 2, x + gap / 2] {
-        let eye = CGRect(x: eyeX - width / 2, y: y - height / 2, width: width, height: height)
-        context.addPath(CGPath(roundedRect: eye, cornerWidth: width / 2, cornerHeight: width / 2, transform: nil))
+    for x in [-cat.eyeGap / 2, cat.eyeGap / 2] {
+        let eye = CGRect(x: x - eyeWidth / 2, y: cat.eyeY - cat.eyeHeight / 2, width: eyeWidth, height: cat.eyeHeight)
+        context.addPath(CGPath(roundedRect: eye, cornerWidth: eyeWidth / 2, cornerHeight: eyeWidth / 2, transform: nil))
     }
     context.fillPath()
     context.restoreGState()
@@ -187,12 +179,11 @@ func write(_ data: Data, to url: URL) {
     }
 }
 
-func contentsJSON(_ image: String, iconSet: Bool, template: Bool = false) -> Data {
+func contentsJSON(_ image: String, iconSet: Bool) -> Data {
     let entry = iconSet
         ? #"{ "filename" : "\#(image)", "idiom" : "universal", "platform" : "ios", "size" : "1024x1024" }"#
         : #"{ "filename" : "\#(image)", "idiom" : "universal" }"#
-    let properties = template ? #", "properties" : { "template-rendering-intent" : "template" }"# : ""
-    return Data(#"{ "images" : [ \#(entry) ], "info" : { "author" : "xcode", "version" : 1 }\#(properties) }"#.utf8)
+    return Data(#"{ "images" : [ \#(entry) ], "info" : { "author" : "xcode", "version" : 1 } }"#.utf8)
 }
 
 for cat in cats {
@@ -206,138 +197,4 @@ for cat in cats {
     write(render(cat, size: 512), to: previewDir.appendingPathComponent("\(previewName).png"))
     write(contentsJSON("\(previewName).png", iconSet: false), to: previewDir.appendingPathComponent("Contents.json"))
     print("Rendered \(cat.name)")
-}
-
-// MARK: - Pets
-
-func roundedRect(_ rect: CGRect, _ radius: CGFloat, in context: CGContext) {
-    context.addPath(CGPath(roundedRect: rect, cornerWidth: radius, cornerHeight: radius, transform: nil))
-    context.fillPath()
-}
-
-func circle(_ center: CGPoint, _ radius: CGFloat, in context: CGContext) {
-    context.fillEllipse(in: CGRect(x: center.x - radius, y: center.y - radius, width: radius * 2, height: radius * 2))
-}
-
-func mirrored(_ points: [CGPoint]) -> [CGPoint] {
-    points.map { CGPoint(x: -$0.x, y: $0.y) }
-}
-
-/// Each pet is drawn around the origin, y down; the canvas is cropped to the silhouette afterwards.
-let pets: [(name: String, draw: (CGContext) -> Void)] = [
-    ("Cat", { context in
-        // The orange icon's cat.
-        context.translateBy(x: -512, y: -560)
-        drawCat(cats[0], in: context, cutsEyes: true)
-    }),
-    ("Dog", { context in
-        // Floppy ears hanging past the cheeks.
-        for side: CGFloat in [-1, 1] {
-            context.saveGState()
-            context.translateBy(x: side * 290, y: -60)
-            context.rotate(by: side * -0.28)
-            roundedRect(CGRect(x: -85, y: -170, width: 170, height: 340), 85, in: context)
-            context.restoreGState()
-        }
-        roundedRect(CGRect(x: -280, y: -250, width: 560, height: 500), 230, in: context)
-        drawEyes(gap: 150, y: 20, height: 140, cut: true, in: context)
-    }),
-    ("Bird", { context in
-        circle(.zero, 280, in: context)
-        fillRounded([CGPoint(x: 230, y: -40), CGPoint(x: 400, y: 35), CGPoint(x: 230, y: 110)], roundness: 80, in: context)
-        circle(CGPoint(x: -40, y: -300), 70, in: context)
-        circle(CGPoint(x: 50, y: -320), 55, in: context)
-        drawEyes(x: 40, gap: 130, y: -20, height: 130, cut: true, in: context)
-    }),
-    ("Turtle", { context in
-        for x: CGFloat in [-300, 60] {
-            roundedRect(CGRect(x: x, y: 80, width: 120, height: 160), 55, in: context)
-        }
-        roundedRect(CGRect(x: -420, y: -230, width: 620, height: 380), 190, in: context)
-        circle(CGPoint(x: 300, y: -40), 160, in: context)
-        drawEyes(x: 310, gap: 95, y: -50, height: 105, cut: true, in: context)
-    }),
-    ("Lion", { context in
-        // A scalloped mane, a gap, then the face.
-        for index in 0..<12 {
-            let angle = CGFloat(index) / 12 * 2 * .pi
-            circle(CGPoint(x: cos(angle) * 300, y: sin(angle) * 300), 120, in: context)
-        }
-        circle(.zero, 330, in: context)
-        context.saveGState()
-        context.setBlendMode(.clear)
-        circle(.zero, 270, in: context)
-        context.restoreGState()
-        circle(.zero, 240, in: context)
-        drawEyes(gap: 140, y: 10, height: 150, cut: true, in: context)
-    }),
-    ("Wolf", { context in
-        let ear = [CGPoint(x: -290, y: -130), CGPoint(x: -250, y: -430), CGPoint(x: -80, y: -180)]
-        fillRounded(ear, roundness: 50, in: context)
-        fillRounded(mirrored(ear), roundness: 50, in: context)
-        fillRounded([CGPoint(x: -290, y: -170), CGPoint(x: 290, y: -170), CGPoint(x: 210, y: 150),
-                     CGPoint(x: 0, y: 290), CGPoint(x: -210, y: 150)], roundness: 140, in: context)
-        drawEyes(gap: 150, y: -10, height: 140, cut: true, in: context)
-    }),
-    ("Fish", { context in
-        fillRounded([CGPoint(x: 140, y: 0), CGPoint(x: 400, y: -180), CGPoint(x: 400, y: 180)], roundness: 70, in: context)
-        fillRounded([CGPoint(x: -190, y: -170), CGPoint(x: -100, y: -260), CGPoint(x: 20, y: -170)], roundness: 60, in: context)
-        roundedRect(CGRect(x: -360, y: -200, width: 580, height: 400), 200, in: context)
-        drawEyes(x: -150, gap: 110, y: -20, height: 120, cut: true, in: context)
-    })
-]
-
-/// Renders a pet in black on transparent, cropped to its silhouette.
-func renderPet(_ draw: (CGContext) -> Void) -> Data {
-    let canvas = 1400
-    guard let context = CGContext(
-        data: nil, width: canvas, height: canvas, bitsPerComponent: 8, bytesPerRow: canvas * 4,
-        space: CGColorSpace(name: CGColorSpace.sRGB)!,
-        bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue
-    ) else { fatalError("Could not create bitmap context") }
-
-    context.translateBy(x: 0, y: CGFloat(canvas))
-    context.scaleBy(x: 1, y: -1)
-    context.translateBy(x: CGFloat(canvas) / 2, y: CGFloat(canvas) / 2)
-    context.setFillColor(CGColor(gray: 0, alpha: 1))
-    context.setStrokeColor(CGColor(gray: 0, alpha: 1))
-    draw(context)
-
-    // Crop to the opaque pixels.
-    let pixels = context.data!.bindMemory(to: UInt8.self, capacity: canvas * canvas * 4)
-    var minX = canvas, minY = canvas, maxX = 0, maxY = 0
-    for y in 0..<canvas {
-        for x in 0..<canvas where pixels[(y * canvas + x) * 4 + 3] > 0 {
-            minX = min(minX, x); maxX = max(maxX, x)
-            minY = min(minY, y); maxY = max(maxY, y)
-        }
-    }
-    let bounds = CGRect(x: minX, y: minY, width: maxX - minX + 1, height: maxY - minY + 1)
-    guard let image = context.makeImage()?.cropping(to: bounds) else { fatalError("Could not crop pet") }
-
-    // Scale down: the widget shows pets at about 65–85pt tall.
-    let scale = 300 / bounds.height
-    let width = Int((bounds.width * scale).rounded()), height = 300
-    guard let small = CGContext(
-        data: nil, width: width, height: height, bitsPerComponent: 8, bytesPerRow: 0,
-        space: CGColorSpace(name: CGColorSpace.sRGB)!,
-        bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue
-    ) else { fatalError("Could not create bitmap context") }
-    small.interpolationQuality = .high
-    small.draw(image, in: CGRect(x: 0, y: 0, width: width, height: height))
-
-    guard let output = small.makeImage(),
-          let png = NSBitmapImageRep(cgImage: output).representation(using: .png, properties: [:]) else {
-        fatalError("Could not encode PNG")
-    }
-    return png
-}
-
-let petAssets = root.appendingPathComponent("Done Yet?/DesignSystem/Pets.xcassets")
-for pet in pets {
-    let dir = petAssets.appendingPathComponent("Pet\(pet.name).imageset")
-    try? FileManager.default.removeItem(at: dir)
-    write(renderPet(pet.draw), to: dir.appendingPathComponent("Pet\(pet.name).png"))
-    write(contentsJSON("Pet\(pet.name).png", iconSet: false, template: true), to: dir.appendingPathComponent("Contents.json"))
-    print("Rendered pet \(pet.name)")
 }

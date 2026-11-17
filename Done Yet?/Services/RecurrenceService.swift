@@ -102,6 +102,17 @@ struct RecurrenceService {
         return nil
     }
 
+    /// Whether `reminder` has an occurrence on the day of `day`. One-time reminders fall on their
+    /// scheduled day, or the day they're next due.
+    func occurs(on day: Date, for reminder: Reminder) -> Bool {
+        if reminder.repeats {
+            guard let occurrence = occurrence(onOrAfterDay: day, for: reminder) else { return false }
+            return calendar.isDate(occurrence, inSameDayAs: day)
+        }
+        guard let date = reminder.scheduledDate ?? reminder.nextOccurrence else { return false }
+        return calendar.isDate(date, inSameDayAs: day)
+    }
+
     // MARK: - Private
 
     private func oneTimeOccurrence(for reminder: Reminder, now: Date) -> Date? {

@@ -18,10 +18,6 @@ struct WidgetReminder: Identifiable {
     let hasScheduledDate: Bool
     let showsUpcomingSchedule: Bool
     let isPaused: Bool
-    let iconEmoji: String?
-    let showsIconOnWidget: Bool
-    let accentHex: UInt32?
-    let textHex: UInt32?
 
     init(
         id: UUID,
@@ -34,11 +30,7 @@ struct WidgetReminder: Identifiable {
         repeatType: RepeatType = .never,
         hasScheduledDate: Bool = false,
         showsUpcomingSchedule: Bool = false,
-        isPaused: Bool = false,
-        iconEmoji: String? = nil,
-        showsIconOnWidget: Bool = true,
-        accentHex: UInt32? = nil,
-        textHex: UInt32? = nil
+        isPaused: Bool = false
     ) {
         self.id = id
         self.title = title
@@ -51,10 +43,6 @@ struct WidgetReminder: Identifiable {
         self.hasScheduledDate = hasScheduledDate
         self.showsUpcomingSchedule = showsUpcomingSchedule
         self.isPaused = isPaused
-        self.iconEmoji = iconEmoji
-        self.showsIconOnWidget = showsIconOnWidget
-        self.accentHex = accentHex
-        self.textHex = textHex
     }
 }
 
@@ -81,7 +69,7 @@ struct WidgetNextOccurrenceCopy {
         guard nextOccurrence > now else { return nil }
 
         return WidgetNextOccurrenceCopy(
-            dayLabel: neverUpcomingLabel(for: nextOccurrence, hasScheduledDate: hasScheduledDate, calendar: calendar),
+            dayLabel: neverUpcomingLabel(for: nextOccurrence, hasScheduledDate: hasScheduledDate, now: now, calendar: calendar),
             timeDigits: timeDigits(from: nextOccurrence, calendar: calendar),
             meridiem: meridiem(from: nextOccurrence, calendar: calendar)
         )
@@ -109,9 +97,9 @@ struct WidgetNextOccurrenceCopy {
         }
     }
 
-    private static func neverUpcomingLabel(for date: Date, hasScheduledDate: Bool, calendar: Calendar) -> String {
+    private static func neverUpcomingLabel(for date: Date, hasScheduledDate: Bool, now: Date, calendar: Calendar) -> String {
         guard hasScheduledDate else { return "Upcoming" }
-        return "\(formatted(date, format: "EEE", calendar: calendar)) \(ordinalDay(for: date, calendar: calendar)) \(formatted(date, format: "MMM", calendar: calendar))"
+        return relativeDayLabel(for: date, now: now, calendar: calendar)
     }
 
     private static func relativeDayLabel(for date: Date, now: Date, calendar: Calendar) -> String {

@@ -5,8 +5,8 @@ import WidgetKit
 struct DoneYetWidgetEntry: TimelineEntry {
     let date: Date
     let reminder: WidgetReminder?
-    let theme: WidgetTheme
-    let usesEmojiColor: Bool
+    /// Colours come from the app's accent.
+    let accent: AccentOption
     let pet: WidgetPet
     /// Whether the pet is mid-pop (see `WidgetPetPop`).
     let isPetPopped: Bool
@@ -79,8 +79,7 @@ struct DoneYetWidgetProvider: AppIntentTimelineProvider {
         DoneYetWidgetEntry(
             date: date,
             reminder: reminder.map { WidgetReminder(reminder: $0, at: date) },
-            theme: WidgetThemeStore.current,
-            usesEmojiColor: WidgetThemeStore.usesEmojiColor,
+            accent: .current,
             pet: WidgetPetStore.current,
             isPetPopped: isPetPopped
         )
@@ -96,8 +95,7 @@ struct DoneYetWidgetProvider: AppIntentTimelineProvider {
                 buttonText: Reminder.defaultCompletionLabel,
                 status: .pending
             ),
-            theme: .willow,
-            usesEmojiColor: false,
+            accent: .tangerine,
             pet: .cat,
             isPetPopped: false
         )
