@@ -107,6 +107,8 @@ struct SmartTitleParser {
             result.day = next(weekday: weekday, allowingToday: match[1].isEmpty)
         } else if let match = scan.take(#"\bon\s+the\s+(\d{1,2})(?:st|nd|rd|th)\b"#), let day = Int(match[1]) {
             result.day = date(day: day, month: nil, year: nil)
+        } else if let match = scan.take(#"\bon\s+(\d{1,2})(?:st|nd|rd|th)\b"#), let day = Int(match[1]) {
+            result.day = date(day: day, month: nil, year: nil)
         }
     }
 

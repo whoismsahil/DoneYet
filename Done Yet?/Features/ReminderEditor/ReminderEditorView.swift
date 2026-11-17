@@ -130,11 +130,8 @@ struct ReminderEditorView: View {
             .animation(.easeInOut(duration: 0.22), value: viewModel.hasEnteredTitle)
             .animation(.snappy, value: viewModel.detectedSchedule)
             .onAppear {
-                // Delay slightly so the sheet presentation animation finishes before
-                // requesting focus — otherwise the keyboard doesn't reliably appear.
                 if case .add = mode {
-                    Task { @MainActor in
-                        try? await Task.sleep(nanoseconds: 500_000_000)
+                    DispatchQueue.main.asyncAfter(deadline: .now() + 0.8) {
                         isTitleFocused = true
                     }
                 }
