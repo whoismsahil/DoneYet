@@ -215,20 +215,22 @@ extension Reminder {
     }
 
     private func naturalRepeatPhrase(calendar: Calendar) -> String {
+        // scheduledDate is the saved anchor; nextOccurrence is a good fallback for
+        // reminders that were saved without an explicit date anchor.
+        let anchor = scheduledDate ?? nextOccurrence
         switch repeatType {
         case .everyDay:
             return "every day"
         case .everyWeek:
-            guard let date = scheduledDate else { return "every week" }
+            guard let date = anchor else { return "every week" }
             let name = calendar.weekdaySymbols[calendar.component(.weekday, from: date) - 1]
             return "every week on \(name)"
         case .everyMonth:
-            guard let date = scheduledDate else { return "every month" }
+            guard let date = anchor else { return "every month" }
             let day = calendar.component(.day, from: date)
-            let ordinal = NumberFormatter.ordinal(day)
-            return "every month on the \(ordinal)"
+            return "every month on the \(NumberFormatter.ordinal(day))"
         case .everyYear:
-            guard let date = scheduledDate else { return "every year" }
+            guard let date = anchor else { return "every year" }
             let month = date.formatted(.dateTime.month(.wide))
             let day = calendar.component(.day, from: date)
             return "every year on \(month) \(NumberFormatter.ordinal(day))"

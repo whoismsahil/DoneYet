@@ -134,7 +134,7 @@ struct ReminderEditorView: View {
                 // requesting focus — otherwise the keyboard doesn't reliably appear.
                 if case .add = mode {
                     Task { @MainActor in
-                        try? await Task.sleep(nanoseconds: 150_000_000)
+                        try? await Task.sleep(nanoseconds: 500_000_000)
                         isTitleFocused = true
                     }
                 }

@@ -303,9 +303,13 @@ private struct MonthTitle: View {
 
     private func monthButton(_ symbol: String, label: String, by offset: Int) -> some View {
         Button {
-            withAnimation(.snappy) {
-                month = Calendar.current.date(byAdding: .month, value: offset, to: month) ?? month
-            }
+            guard let next = Calendar.current.date(byAdding: .month, value: offset, to: month) else { return }
+            // Validate at action time — fast taps can fire before the button hides
+            if offset < 0,
+               let nextStart = Calendar.current.dateInterval(of: .month, for: next)?.start,
+               let currentStart = Calendar.current.dateInterval(of: .month, for: .now)?.start,
+               nextStart < currentStart { return }
+            withAnimation(.snappy) { month = next }
         } label: {
             Image(symbol)
                 .foregroundStyle(AppColors.accent)
