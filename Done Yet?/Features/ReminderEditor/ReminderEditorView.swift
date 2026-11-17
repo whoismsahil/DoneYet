@@ -132,12 +132,18 @@ struct ReminderEditorView: View {
             .onAppear {
                 if case .add = mode {
                     DispatchQueue.main.asyncAfter(deadline: .now() + 0.8) {
+                        // Only request focus if the user hasn't already tapped the field;
+                        // firing when already focused triggers an onChange animation that
+                        // disrupts typing.
+                        guard !isTitleFocused else { return }
                         isTitleFocused = true
                     }
                 }
             }
             .onChange(of: isTitleFocused) { _, focused in
-                withAnimation(.snappy) { detent = focused ? Self.typingDetent : .medium }
+                let newDetent: PresentationDetent = focused ? Self.typingDetent : .medium
+                guard newDetent != detent else { return }
+                withAnimation(.snappy) { detent = newDetent }
             }
             .navigationTitle(mode.navigationTitle)
             .navigationBarTitleDisplayMode(.inline)
