@@ -313,9 +313,14 @@ private struct SuggestionChips: View {
 /// "do grocery shopping tomorrow at 4 pm", with the day and time in the accent colour.
 private struct ExampleTitlePlaceholder: View {
     var body: some View {
-        Text("do grocery shopping ")
-            .foregroundStyle(AppColors.textSecondary.opacity(0.7))
-        + Text("tomorrow at 4 pm")
-            .foregroundStyle(AppColors.accentText.opacity(0.8))
+        Text(attributedText)
+    }
+
+    private var attributedText: AttributedString {
+        var normal = AttributedString("do grocery shopping ")
+        normal.swiftUI.foregroundColor = AppColors.textSecondary.opacity(0.7)
+        var accent = AttributedString("tomorrow at 4 pm")
+        accent.swiftUI.foregroundColor = AppColors.accentText.opacity(0.8)
+        return normal + accent
     }
 }
