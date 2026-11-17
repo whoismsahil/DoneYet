@@ -118,7 +118,7 @@ struct HandReminderRow: View {
             rowOpacity = 0
         }
         Task { @MainActor in
-            try? await Task.sleep(nanoseconds: 550_000_000)
+            try? await Task.sleep(nanoseconds: 1_550_000_000)
             callback?()
         }
     }
