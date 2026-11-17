@@ -97,11 +97,13 @@ struct HandReminderRow: View {
                     .overlay(alignment: .leading) {
                         if isCompleting {
                             GeometryReader { proxy in
-                                Capsule()
+                                Rectangle()
                                     .fill(AppColors.textSecondary.opacity(0.65))
                                     .frame(height: 1.5)
-                                    .frame(width: strikethroughProgress * proxy.size.width, alignment: .leading)
+                                    .frame(maxWidth: .infinity)
                                     .offset(y: proxy.size.height * 0.52)
+                                    // Matches CodePen: transform: scaleX(0→1), transform-origin: left
+                                    .scaleEffect(x: strikethroughProgress, y: 1, anchor: .leading)
                             }
                             .allowsHitTesting(false)
                         }
@@ -124,20 +126,20 @@ struct HandReminderRow: View {
 
     private func triggerCompletion() {
         let callback = onComplete
-        // 1. Check the circle
+        // 1. Pop the circle
         withAnimation(.spring(duration: 0.2, bounce: 0.4)) {
             isCompleting = true
         }
-        // 2. Draw the strikethrough over 0.4s
-        withAnimation(.easeInOut(duration: 0.4)) {
+        // 2. Draw strikethrough: scaleX 0→1 from left, cubic-bezier(.55,0,.1,1) matching CodePen
+        withAnimation(.timingCurve(0.55, 0, 0.1, 1, duration: 0.7)) {
             strikethroughProgress = 1.0
         }
-        // 3. After strikethrough + 1s sit, fade the row out
-        withAnimation(Animation.easeIn(duration: 0.3).delay(1.4)) {
+        // 3. Sit for 1s after the line finishes (delay = 0.7s), then fade over 0.35s
+        withAnimation(Animation.easeIn(duration: 0.35).delay(1.7)) {
             rowOpacity = 0
         }
         Task { @MainActor in
-            try? await Task.sleep(nanoseconds: 1_750_000_000)
+            try? await Task.sleep(nanoseconds: 2_100_000_000)
             callback?()
         }
     }
@@ -192,26 +194,59 @@ extension View {
 }
 
 extension Reminder {
-    /// The orange line under a reminder: "Every day", "Tomorrow - 4:00 PM", "Friday 27, 12:00 PM".
+    /// The subtitle under a reminder row.
+    /// Repeating: "every month on the 11th at 12:00 PM", "every week on Tuesday".
+    /// One-time: "Tomorrow - 4:00 PM", "Friday 27, 12:00 PM".
     func scheduleLine(relativeTo now: Date = .now, calendar: Calendar = .current) -> String? {
         let time = scheduleSummary
 
         if repeats {
-            let repeatText = switch repeatType {
-            case .everyDay: "Every day"
-            case .everyWeek: "Every week"
-            case .everyMonth: "Every month"
-            case .everyYear: "Every year"
-            default: repeatSummary
-            }
-            if isPaused { return "\(repeatText) - paused" }
-            return [repeatText, time].compactMap { $0 }.joined(separator: " - ")
+            let base = naturalRepeatPhrase(calendar: calendar)
+            if isPaused { return "\(base) · paused" }
+            guard let time else { return base }
+            return "\(base) at \(time)"
         }
 
         guard let next = nextOccurrence ?? scheduledDate else { return time }
         let day = Self.dayLabel(for: next, relativeTo: now, calendar: calendar)
         guard let time else { return day }
         return day == "Today" || day == "Tomorrow" ? "\(day) - \(time)" : "\(day), \(time)"
+    }
+
+    private func naturalRepeatPhrase(calendar: Calendar) -> String {
+        switch repeatType {
+        case .everyDay:
+            return "every day"
+        case .everyWeek:
+            guard let date = scheduledDate else { return "every week" }
+            let name = calendar.weekdaySymbols[calendar.component(.weekday, from: date) - 1]
+            return "every week on \(name)"
+        case .everyMonth:
+            guard let date = scheduledDate else { return "every month" }
+            let day = calendar.component(.day, from: date)
+            let ordinal = NumberFormatter.ordinal(day)
+            return "every month on the \(ordinal)"
+        case .everyYear:
+            guard let date = scheduledDate else { return "every year" }
+            let month = date.formatted(.dateTime.month(.wide))
+            let day = calendar.component(.day, from: date)
+            return "every year on \(month) \(NumberFormatter.ordinal(day))"
+        case .custom:
+            if let interval = repeatInterval, interval > 1 {
+                return "every \(interval) days"
+            }
+            if let weekdays, !weekdays.isEmpty {
+                let symbols = calendar.shortWeekdaySymbols
+                let names = weekdays.sorted().compactMap { d -> String? in
+                    guard d >= 1, d <= 7 else { return nil }
+                    return symbols[d - 1]
+                }
+                return "every \(names.joined(separator: ", "))"
+            }
+            return "custom repeat"
+        case .never:
+            return ""
+        }
     }
 
     static func dayLabel(for date: Date, relativeTo now: Date, calendar: Calendar) -> String {
@@ -224,6 +259,14 @@ extension Reminder {
         }
         let sameYear = calendar.isDate(date, equalTo: now, toGranularity: .year)
         return date.formatted(sameYear ? .dateTime.weekday(.wide).day() : .dateTime.weekday(.wide).day().month().year())
+    }
+}
+
+private extension NumberFormatter {
+    static func ordinal(_ number: Int) -> String {
+        let f = NumberFormatter()
+        f.numberStyle = .ordinal
+        return f.string(from: NSNumber(value: number)) ?? "\(number)"
     }
 }
 
