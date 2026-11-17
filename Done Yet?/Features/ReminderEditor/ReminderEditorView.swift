@@ -272,7 +272,7 @@ private struct DetectedScheduleChip: View {
             .accessibilityHint("Saves the title word for word, without a schedule")
         }
         .foregroundStyle(AppColors.accentText)
-        .padding(.leading, 12)
+        .padding(12)
         .background(AppColors.accent.opacity(0.12), in: RoundedRectangle(cornerRadius: 12, style: .continuous))
         .accessibilityElement(children: .contain)
     }
