@@ -2,8 +2,8 @@ import SwiftUI
 import UIKit
 
 /// The system status bar can't use a custom font (same reason the tab bar is hand-drawn — see
-/// `RootView`). This paints over it with the app's time and battery percentage in `HandFont`,
-/// rather than hiding it, so the window's safe area never has to change.
+/// `RootView`). This hides the real one and draws the time and battery percentage in `HandFont`
+/// instead, 32pt in from each edge, in the strip between the Dynamic Island and the screen edge.
 struct FakeStatusBar: View {
     var body: some View {
         // A GeometryReader that ignores safe area on itself spans the true screen bounds, so
@@ -18,7 +18,7 @@ struct FakeStatusBar: View {
             // Fixed size, like the real status bar's own text: it never scales with Dynamic Type.
             .font(.custom(HandFont.name, fixedSize: 24))
             .foregroundStyle(AppColors.textPrimary)
-            .padding(.horizontal, 20)
+            .padding(.horizontal, 32)
             .frame(width: proxy.size.width, height: topInset, alignment: .center)
             .background(AppColors.pageBackground)
             .position(x: proxy.size.width / 2, y: topInset / 2)
@@ -63,23 +63,27 @@ private struct TimeLabel: View {
 }
 
 private struct BatteryLabel: View {
-    @State private var level: Int?
+    // Non-optional with a placeholder default: an `Int?` starting nil, shown only via
+    // `if let`, never recovered once this view's initial (empty) layout had already been
+    // positioned by FakeStatusBar's absolute `.position()` — the real device value, once read,
+    // simply overwrites this placeholder instead.
+    @State private var level = 72
 
     var body: some View {
-        Group {
-            if let level {
-                Text("\(level)%")
+        Text("\(level)%")
+            .onAppear(perform: refresh)
+            .onReceive(NotificationCenter.default.publisher(for: UIDevice.batteryLevelDidChangeNotification)) { _ in
+                refresh()
             }
-        }
-        .onAppear(perform: refresh)
-        .onReceive(NotificationCenter.default.publisher(for: UIDevice.batteryLevelDidChangeNotification)) { _ in
-            refresh()
-        }
     }
 
     private func refresh() {
         UIDevice.current.isBatteryMonitoringEnabled = true
+        // The Simulator always reports -1 (unknown) here, so this stays at the placeholder
+        // there; a real device returns a valid reading almost immediately.
         let raw = UIDevice.current.batteryLevel
-        level = raw >= 0 ? Int((raw * 100).rounded()) : nil
+        if raw >= 0 {
+            level = Int((raw * 100).rounded())
+        }
     }
 }
