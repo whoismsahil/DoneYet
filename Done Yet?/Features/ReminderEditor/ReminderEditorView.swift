@@ -249,12 +249,11 @@ private struct DetectedScheduleChip: View {
     let onDismiss: () -> Void
 
     var body: some View {
-        HStack(alignment: .top, spacing: 8) {
+        HStack(alignment: .center, spacing: 8) {
             Image("TabToday")
                 .resizable()
                 .scaledToFit()
                 .frame(width: 16, height: 16)
-                .padding(.top, 2)
                 .accessibilityHidden(true)
             Text(parts.joined(separator: " · "))
                 .font(HandFont.callout)
