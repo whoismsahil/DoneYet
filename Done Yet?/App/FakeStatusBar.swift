@@ -3,7 +3,7 @@ import UIKit
 
 /// The system status bar can't use a custom font (same reason the tab bar is hand-drawn — see
 /// `RootView`). This hides the real one and draws the time and battery percentage in `HandFont`
-/// instead, 32pt in from each edge, in the strip between the Dynamic Island and the screen edge.
+/// instead, 40pt in from each edge, in the strip between the Dynamic Island and the screen edge.
 struct FakeStatusBar: View {
     var body: some View {
         // A GeometryReader that ignores safe area on itself spans the true screen bounds, so
@@ -17,8 +17,9 @@ struct FakeStatusBar: View {
             }
             // Fixed size, like the real status bar's own text: it never scales with Dynamic Type.
             .font(.custom(HandFont.name, fixedSize: 24))
-            .foregroundStyle(AppColors.textPrimary)
-            .padding(.horizontal, 32)
+            // Follows the chosen accent, like the rest of the app's small accent-coloured text.
+            .foregroundStyle(AppColors.accentText)
+            .padding(.horizontal, 40)
             .frame(width: proxy.size.width, height: topInset, alignment: .center)
             .background(AppColors.pageBackground)
             .position(x: proxy.size.width / 2, y: topInset / 2)
