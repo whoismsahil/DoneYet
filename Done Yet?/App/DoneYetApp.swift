@@ -59,6 +59,11 @@ private struct AppRootView: View {
         RootView()
             // Colours read the accent when they resolve; a new identity redraws everything with it.
             .id(accent)
+            // The real status bar is always drawn above app content, in its own system layer, so
+            // FakeStatusBar can only look right once this actually hides it rather than painting
+            // over it.
+            .statusBarHidden(true)
+            .overlay(alignment: .top) { FakeStatusBar() }
             .environment(notificationService)
             .environment(appearanceManager)
             .environment(petManager)

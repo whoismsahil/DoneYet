@@ -79,8 +79,8 @@
 				Shared/ReminderNotifications.swift,
 				Shared/WidgetModels.swift,
 				Shared/WidgetPet.swift,
-				Shared/WidgetReminderMapping.swift,
 				Shared/WidgetPetManager.swift,
+				Shared/WidgetReminderMapping.swift,
 			);
 			target = EC795BE3302F257F00358028 /* DoneYetWidgetExtension */;
 		};

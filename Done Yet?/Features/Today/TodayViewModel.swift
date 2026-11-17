@@ -13,8 +13,9 @@ final class TodayViewModel {
         let reminder: Reminder?
     }
 
-    /// Days the strip offers: today through two months ahead.
-    static let dayRange = 0...60
+    /// Days the strip offers: today through a year ahead, so a monthly or weekly repeat still
+    /// shows its next 12 occurrences in list mode, not just the first couple.
+    static let dayRange = 0...365
 
     private(set) var errorMessage: String?
     private var reminders: [Reminder] = []

@@ -93,14 +93,14 @@ struct HandReminderRow: View {
                     .foregroundStyle(showsChecked ? AppColors.textSecondary : AppColors.textPrimary)
                     .strikethrough(isDone, color: AppColors.textSecondary)
                     .multilineTextAlignment(.leading)
-                    .frame(maxWidth: .infinity, alignment: .leading)
+                    // Overlay before the row-filling frame below, so the GeometryReader measures
+                    // just the text's own size instead of the full row width.
                     .overlay(alignment: .leading) {
                         if isCompleting {
                             GeometryReader { proxy in
                                 Rectangle()
                                     .fill(AppColors.textSecondary.opacity(0.65))
                                     .frame(height: 1.5)
-                                    .frame(maxWidth: .infinity)
                                     .offset(y: proxy.size.height * 0.52)
                                     // Matches CodePen: transform: scaleX(0→1), transform-origin: left
                                     .scaleEffect(x: strikethroughProgress, y: 1, anchor: .leading)
@@ -108,6 +108,7 @@ struct HandReminderRow: View {
                             .allowsHitTesting(false)
                         }
                     }
+                    .frame(maxWidth: .infinity, alignment: .leading)
 
                 if let subtitle {
                     Text(subtitle)
