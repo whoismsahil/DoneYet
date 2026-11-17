@@ -5,12 +5,12 @@ enum WidgetLayout {
     static let margin: CGFloat = 16
 
     static let smallCircleSize: CGFloat = 124
-    static let smallCircleTop: CGFloat = 64
-    static let smallCircleLeft: CGFloat = 58
+    static let smallCircleTop: CGFloat = 70
+    static let smallCircleLeft: CGFloat = 64
     static let smallTitleSize: CGFloat = 20
-    static let smallActionSize: CGFloat = 16
+    static let smallActionSize: CGFloat = 20
 
-    static let mediumCircleLeft: CGFloat = 240
+    static let mediumCircleLeft: CGFloat = 256
     static let mediumTitleSize: CGFloat = 24
     static let mediumActionSize: CGFloat = 24
 
