@@ -68,7 +68,7 @@ private struct BatteryLabel: View {
     // `if let`, never recovered once this view's initial (empty) layout had already been
     // positioned by FakeStatusBar's absolute `.position()` — the real device value, once read,
     // simply overwrites this placeholder instead.
-    @State private var level = 72
+    @State private var level = 100
 
     var body: some View {
         Text("\(level)%")
