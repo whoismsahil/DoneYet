@@ -131,7 +131,7 @@ struct ReminderEditorView: View {
             .animation(.snappy, value: viewModel.detectedSchedule)
             .onAppear {
                 if case .add = mode {
-                    DispatchQueue.main.asyncAfter(deadline: .now() + 0.3) {
+                    DispatchQueue.main.asyncAfter(deadline: .now() + 0.7) {
                         isTitleFocused = true
                     }
                 }
@@ -249,11 +249,12 @@ private struct DetectedScheduleChip: View {
     let onDismiss: () -> Void
 
     var body: some View {
-        HStack(alignment: .center, spacing: 8) {
+        HStack(alignment: .top, spacing: 8) {
             Image("TabToday")
                 .resizable()
                 .scaledToFit()
                 .frame(width: 16, height: 16)
+                .padding(.top, 3)
                 .accessibilityHidden(true)
             Text(parts.joined(separator: " · "))
                 .font(HandFont.callout)
@@ -262,7 +263,8 @@ private struct DetectedScheduleChip: View {
             Button(action: onDismiss) {
                 Image(systemName: "xmark")
                     .font(.caption.weight(.bold))
-                    .frame(width: 44, height: 44)
+                    .frame(width: 44, height: 44, alignment: .top)
+                    .padding(.top, 3)
                     .contentShape(Rectangle())
             }
             .buttonStyle(.plain)
