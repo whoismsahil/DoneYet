@@ -10,7 +10,8 @@ enum WidgetLayout {
     static let smallTitleSize: CGFloat = 20
     static let smallActionSize: CGFloat = 20
 
-    static let mediumCircleLeft: CGFloat = 248
+    static let mediumCircleLeft: CGFloat = 232
+    static let mediumCircleTop: CGFloat = 66
     static let mediumTitleSize: CGFloat = 24
     static let mediumActionSize: CGFloat = 24
 
@@ -268,7 +269,7 @@ struct WidgetFace: View {
         case .medium:
             return CGPoint(
                 x: WidgetLayout.mediumCircleLeft + circleSize / 2,
-                y: WidgetLayout.smallCircleTop + circleSize / 2
+                y: WidgetLayout.mediumCircleTop + circleSize / 2
             )
         case .large:
             return CGPoint(

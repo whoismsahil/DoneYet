@@ -285,7 +285,7 @@ struct DoneYetWidgetEntryView: View {
         case .systemMedium:
             return CGPoint(
                 x: WidgetLayout.mediumCircleLeft + circleSize / 2,
-                y: WidgetLayout.smallCircleTop + circleSize / 2
+                y: WidgetLayout.mediumCircleTop + circleSize / 2
             )
         case .systemLarge:
             return CGPoint(
