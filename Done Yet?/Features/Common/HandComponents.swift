@@ -134,12 +134,13 @@ struct HandReminderRow: View {
         withAnimation(.timingCurve(0.55, 0, 0.1, 1, duration: 0.7)) {
             strikethroughProgress = 1.0
         }
-        // 3. Sit for 1s after the line finishes (delay = 0.7s), then fade over 0.35s
-        withAnimation(Animation.easeIn(duration: 0.35).delay(1.7)) {
+        // 3. Fade out as soon as the line finishes — no extra sit time
+        withAnimation(Animation.easeIn(duration: 0.2).delay(0.7)) {
             rowOpacity = 0
         }
+        // Fire quickly so the rows below collapse without a gap
         Task { @MainActor in
-            try? await Task.sleep(nanoseconds: 2_100_000_000)
+            try? await Task.sleep(nanoseconds: 950_000_000)
             callback?()
         }
     }
