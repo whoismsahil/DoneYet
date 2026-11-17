@@ -129,7 +129,7 @@ struct HistoryView: View {
 
     private func addAgain(_ item: HistoryViewModel.Item) {
         if viewModel.restore(id: item.id) {
-            toast.show("Restored")
+            toast.show("Reminder Restored")
         }
     }
 }
