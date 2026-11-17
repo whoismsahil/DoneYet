@@ -57,11 +57,7 @@ struct HomeView: View {
             }
 
             if !viewModel.hasAnyReminders {
-                Text("Nothing yet. Tap + to add a reminder.")
-                    .font(HandFont.callout)
-                    .foregroundStyle(AppColors.textSecondary)
-                    .frame(maxWidth: .infinity)
-                    .padding(.top, 48)
+                RemindersEmptyState()
                     .handListRow()
             }
 

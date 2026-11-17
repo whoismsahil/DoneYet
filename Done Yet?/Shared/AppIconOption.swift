@@ -19,16 +19,16 @@ enum AppIconOption: String, CaseIterable, Identifiable, Codable {
 
     var title: String {
         switch self {
-        case .orange: "Cheeto Dust"
-        case .green: "Pickle Juice"
-        case .ink: "Void Snack"
-        case .tide: "Pool Noodle"
-        case .blush: "Bubblegum"
-        case .grape: "Grape Drama"
-        case .berry: "Hot Sauce"
-        case .lemon: "Sour Face"
-        case .mint: "Toothpaste"
-        case .cocoa: "Burnt Toast"
+        case .orange: "Neon Yawn"
+        case .green: "Swamp Zoomies"
+        case .ink: "Spooky Stare"
+        case .tide: "Puddle Pounce"
+        case .blush: "Blushy Boop"
+        case .grape: "Grape Sulk"
+        case .berry: "Tomato Nap"
+        case .lemon: "Zesty Squint"
+        case .mint: "Mochi Yawn"
+        case .cocoa: "Choco Frown"
         }
     }
 

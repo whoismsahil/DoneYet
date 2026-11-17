@@ -77,6 +77,7 @@ struct HandReminderRow: View {
 
     @State private var isCompleting = false
     @State private var rowOpacity: Double = 1
+    @State private var strikethroughProgress: CGFloat = 0
 
     private var showsChecked: Bool { isDone || isCompleting }
     private var canAnimate: Bool { onComplete != nil && !isDone && !isCompleting }
@@ -90,9 +91,21 @@ struct HandReminderRow: View {
                 Text(title)
                     .font(HandFont.body)
                     .foregroundStyle(showsChecked ? AppColors.textSecondary : AppColors.textPrimary)
-                    .strikethrough(showsChecked, color: AppColors.textSecondary)
+                    .strikethrough(isDone, color: AppColors.textSecondary)
                     .multilineTextAlignment(.leading)
                     .frame(maxWidth: .infinity, alignment: .leading)
+                    .overlay(alignment: .leading) {
+                        if isCompleting {
+                            GeometryReader { proxy in
+                                Capsule()
+                                    .fill(AppColors.textSecondary.opacity(0.65))
+                                    .frame(height: 1.5)
+                                    .frame(width: strikethroughProgress * proxy.size.width, alignment: .leading)
+                                    .offset(y: proxy.size.height * 0.52)
+                            }
+                            .allowsHitTesting(false)
+                        }
+                    }
 
                 if let subtitle {
                     Text(subtitle)
@@ -111,16 +124,60 @@ struct HandReminderRow: View {
 
     private func triggerCompletion() {
         let callback = onComplete
+        // 1. Check the circle
         withAnimation(.spring(duration: 0.2, bounce: 0.4)) {
             isCompleting = true
         }
-        withAnimation(Animation.easeIn(duration: 0.3).delay(0.2)) {
+        // 2. Draw the strikethrough over 0.4s
+        withAnimation(.easeInOut(duration: 0.4)) {
+            strikethroughProgress = 1.0
+        }
+        // 3. After strikethrough + 1s sit, fade the row out
+        withAnimation(Animation.easeIn(duration: 0.3).delay(1.4)) {
             rowOpacity = 0
         }
         Task { @MainActor in
-            try? await Task.sleep(nanoseconds: 1_550_000_000)
+            try? await Task.sleep(nanoseconds: 1_750_000_000)
             callback?()
         }
+    }
+}
+
+/// Empty state shown on the Reminders tab when there are no reminders at all.
+struct RemindersEmptyState: View {
+    @State private var floatOffset: CGFloat = 0
+    @State private var rotation: Double = 0
+
+    var body: some View {
+        VStack(spacing: 20) {
+            Image("Wind")
+                .resizable()
+                .scaledToFit()
+                .frame(width: 120)
+                .foregroundStyle(AppColors.textSecondary.opacity(0.5))
+                .offset(y: floatOffset)
+                .rotationEffect(.degrees(rotation))
+                .onAppear {
+                    withAnimation(
+                        .easeInOut(duration: 2.8).repeatForever(autoreverses: true)
+                    ) {
+                        floatOffset = -10
+                    }
+                    withAnimation(
+                        .easeInOut(duration: 3.5).repeatForever(autoreverses: true)
+                    ) {
+                        rotation = 4
+                    }
+                }
+
+            Text("it's a bit dry here.\nadd some reminders by tapping the + icon")
+                .font(HandFont.callout)
+                .foregroundStyle(AppColors.textSecondary)
+                .multilineTextAlignment(.center)
+                .lineSpacing(4)
+        }
+        .frame(maxWidth: .infinity)
+        .padding(.top, 60)
     }
 }
 
