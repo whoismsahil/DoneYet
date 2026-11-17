@@ -86,8 +86,7 @@ struct HomeView: View {
             title: reminder.title,
             subtitle: reminder.scheduleLine(),
             isDone: reminder.state() == .done,
-            onComplete: reminder.canComplete() ? { complete(reminder) } : nil,
-            onOpen: { navigation.editorMode = .edit(reminder) }
+            onComplete: reminder.canComplete() ? { complete(reminder) } : nil
         )
         .handListRow()
         .reminderActions(

@@ -39,6 +39,8 @@ struct ReminderCheckbox: View {
     let isDone: Bool
     var action: (() -> Void)?
 
+    @State private var scale: CGFloat = 1
+
     var body: some View {
         Button {
             action?()
@@ -46,49 +48,79 @@ struct ReminderCheckbox: View {
             Image(isDone ? "CheckCircleDone" : "CheckCircle")
                 .foregroundStyle(AppColors.accent)
                 .opacity(isDone ? 0.5 : 1)
+                .scaleEffect(scale)
                 .frame(width: 44, height: 44)
                 .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
         .disabled(isDone || action == nil)
         .accessibilityLabel(isDone ? "Done" : "Mark done")
+        .onChange(of: isDone) { _, newValue in
+            guard newValue else { return }
+            withAnimation(.spring(duration: 0.12, bounce: 0.7)) { scale = 1.35 }
+            Task { @MainActor in
+                try? await Task.sleep(nanoseconds: 120_000_000)
+                withAnimation(.spring(duration: 0.15)) { scale = 1.0 }
+            }
+        }
     }
 }
 
 /// One reminder: checkbox, handwritten title, and an optional date line in the same colour.
-/// Done reminders are struck through and faded.
+/// Done reminders are struck through and faded. Tapping completes with an animation;
+/// edit is available only via long-press context menu.
 struct HandReminderRow: View {
     let title: String
     var subtitle: String?
     let isDone: Bool
     var onComplete: (() -> Void)?
-    var onOpen: (() -> Void)?
+
+    @State private var isCompleting = false
+    @State private var rowOpacity: Double = 1
+
+    private var showsChecked: Bool { isDone || isCompleting }
+    private var canAnimate: Bool { onComplete != nil && !isDone && !isCompleting }
 
     var body: some View {
         HStack(alignment: .top, spacing: 8) {
-            ReminderCheckbox(isDone: isDone, action: onComplete)
+            ReminderCheckbox(isDone: showsChecked, action: canAnimate ? { triggerCompletion() } : nil)
                 .padding(.top, -8)
 
             VStack(alignment: .leading, spacing: 4) {
                 Text(title)
                     .font(HandFont.body)
-                    .foregroundStyle(isDone ? AppColors.textSecondary : AppColors.textPrimary)
-                    .strikethrough(isDone, color: AppColors.textSecondary)
+                    .foregroundStyle(showsChecked ? AppColors.textSecondary : AppColors.textPrimary)
+                    .strikethrough(showsChecked, color: AppColors.textSecondary)
                     .multilineTextAlignment(.leading)
                     .frame(maxWidth: .infinity, alignment: .leading)
 
                 if let subtitle {
                     Text(subtitle)
                         .font(HandFont.meta)
-                        .foregroundStyle(isDone ? AppColors.textSecondary : AppColors.accentText)
+                        .foregroundStyle(showsChecked ? AppColors.textSecondary : AppColors.accentText)
                 }
             }
             .contentShape(Rectangle())
-            .onTapGesture { onOpen?() }
+            .onTapGesture { if canAnimate { triggerCompletion() } }
             .accessibilityElement(children: .combine)
-            .accessibilityAddTraits(onOpen == nil ? [] : .isButton)
+            .accessibilityAddTraits(canAnimate ? .isButton : [])
         }
         .padding(.vertical, 8)
+        .opacity(rowOpacity)
+    }
+
+    private func triggerCompletion() {
+        let callback = onComplete
+        withAnimation(.spring(duration: 0.2, bounce: 0.4)) {
+            isCompleting = true
+        }
+        withAnimation(Animation.easeIn(duration: 0.3).delay(0.2)) {
+            rowOpacity = 0
+        }
+        Task { @MainActor in
+            try? await Task.sleep(nanoseconds: 550_000_000)
+            callback?()
+        }
     }
 }
 

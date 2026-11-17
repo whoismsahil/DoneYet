@@ -158,8 +158,7 @@ struct TodayView: View {
                     title: row.title,
                     subtitle: entry.subtitle,
                     isDone: row.isDone,
-                    onComplete: canComplete ? { complete(row) } : nil,
-                    onOpen: row.reminder.map { reminder in { navigation.editorMode = .edit(reminder) } }
+                    onComplete: canComplete ? { complete(row) } : nil
                 )
                 .handListRow()
                 .reminderActions(

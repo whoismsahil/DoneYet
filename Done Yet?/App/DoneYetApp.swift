@@ -71,7 +71,10 @@ private struct AppRootView: View {
             .preferredColorScheme(appearanceManager.colorScheme)
             .sheet(item: $navigation.editorMode) { mode in
                 ReminderEditorView(mode: mode) {
-                    toast.show("Saved")
+                    switch mode {
+                    case .add: toast.show("Reminder added")
+                    case .edit: toast.show("Reminder updated")
+                    }
                 }
                     .presentationBackground(AppColors.pageBackground)
                     .presentationDragIndicator(.visible)
