@@ -43,7 +43,9 @@ struct ProminentToastBar: View {
         .padding(.vertical, 16)
         .frame(maxWidth: .infinity, alignment: .leading)
         .background(AppColors.textPrimary, in: RoundedRectangle(cornerRadius: 18, style: .continuous))
-        .shadow(color: Color.black.opacity(0.28), radius: 18, y: 10)
+        // A literal black shadow barely reads against an already-dark page in dark mode; the
+        // bar's own colour (near-white there) keeps a visible lift in both modes.
+        .shadow(color: AppColors.textPrimary.opacity(0.28), radius: 18, y: 10)
         .padding(.horizontal, 16)
         .accessibilityAddTraits(.isStaticText)
     }

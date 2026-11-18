@@ -37,6 +37,10 @@ struct ScreenTitle: View {
 /// The hand-drawn circle; it gains a tick when done. Tapping completes the reminder.
 struct ReminderCheckbox: View {
     let isDone: Bool
+    /// Fades the circle while it's mid-animation into the done state (the brief pop before the
+    /// row fades away). A reminder that's just permanently done — History, mainly — stays at
+    /// full opacity instead of looking disabled.
+    var dimmed: Bool = false
     var action: (() -> Void)?
 
     @State private var scale: CGFloat = 1
@@ -47,7 +51,7 @@ struct ReminderCheckbox: View {
         } label: {
             Image(isDone ? "CheckCircleDone" : "CheckCircle")
                 .foregroundStyle(AppColors.accent)
-                .opacity(isDone ? 0.5 : 1)
+                .opacity(dimmed ? 0.5 : 1)
                 .scaleEffect(scale)
                 .frame(width: 44, height: 44)
                 .contentShape(Rectangle())
@@ -84,7 +88,7 @@ struct HandReminderRow: View {
 
     var body: some View {
         HStack(alignment: .top, spacing: 8) {
-            ReminderCheckbox(isDone: showsChecked, action: canAnimate ? { triggerCompletion() } : nil)
+            ReminderCheckbox(isDone: showsChecked, dimmed: isCompleting, action: canAnimate ? { triggerCompletion() } : nil)
                 .padding(.top, -8)
 
             VStack(alignment: .leading, spacing: 4) {

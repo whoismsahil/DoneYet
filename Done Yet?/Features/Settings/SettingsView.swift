@@ -251,7 +251,10 @@ private struct AppearanceSwitch: View {
             option(.light, label: "Light") { Image("AppearanceLight") }
             option(.dark, label: "Dark") { Image("AppearanceDark") }
         }
-        .background(AppColors.hover, in: Capsule())
+        // `pageBackground` reads reliably darker than `cardBackground` (the selected pill) in
+        // both modes; `hover` doesn't — in dark mode it's lighter than the card, so the pill
+        // read as recessed instead of raised.
+        .background(AppColors.pageBackground, in: Capsule())
     }
 
     private func option(_ value: AppAppearance, label: String, @ViewBuilder icon: () -> some View) -> some View {
