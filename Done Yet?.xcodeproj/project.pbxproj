@@ -8,6 +8,7 @@
 
 /* Begin PBXBuildFile section */
 		EC795BED302F257F00358028 /* DoneYetWidgetExtension.appex in Embed Foundation Extensions */ = {isa = PBXBuildFile; fileRef = EC795BE1302F257F00358028 /* DoneYetWidgetExtension.appex */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
+		2CAEADA1C8AED5DE2DA20B44 /* Supabase in Frameworks */ = {isa = PBXBuildFile; productRef = C446B317E4BBB6E045D76575 /* Supabase */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXContainerItemProxy section */
@@ -116,6 +117,7 @@
 			isa = PBXFrameworksBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
+				2CAEADA1C8AED5DE2DA20B44 /* Supabase in Frameworks */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -178,6 +180,7 @@
 			);
 			name = "Done Yet?";
 			packageProductDependencies = (
+				C446B317E4BBB6E045D76575 /* Supabase */,
 			);
 			productName = "Done Yet?";
 			productReference = EC795BC5302F257E00358028 /* Done Yet?.app */;
@@ -252,6 +255,9 @@
 			);
 			mainGroup = EC795BBC302F257E00358028;
 			minimizedProjectReferenceProxies = 1;
+			packageReferences = (
+				6087DC3182B3EF6BCAB49665 /* XCRemoteSwiftPackageReference "supabase-swift" */,
+			);
 			preferredProjectObjectVersion = 77;
 			productRefGroup = EC795BC6302F257E00358028 /* Products */;
 			projectDirPath = "";
@@ -616,6 +622,25 @@
 			name = Release;
 		};
 /* End XCBuildConfiguration section */
+
+/* Begin XCRemoteSwiftPackageReference section */
+		6087DC3182B3EF6BCAB49665 /* XCRemoteSwiftPackageReference "supabase-swift" */ = {
+			isa = XCRemoteSwiftPackageReference;
+			repositoryURL = "https://github.com/supabase/supabase-swift";
+			requirement = {
+				kind = upToNextMajorVersion;
+				minimumVersion = 2.0.0;
+			};
+		};
+/* End XCRemoteSwiftPackageReference section */
+
+/* Begin XCSwiftPackageProductDependency section */
+		C446B317E4BBB6E045D76575 /* Supabase */ = {
+			isa = XCSwiftPackageProductDependency;
+			package = 6087DC3182B3EF6BCAB49665 /* XCRemoteSwiftPackageReference "supabase-swift" */;
+			productName = Supabase;
+		};
+/* End XCSwiftPackageProductDependency section */
 
 /* Begin XCConfigurationList section */
 		EC795BC0302F257E00358028 /* Build configuration list for PBXProject "Done Yet?" */ = {

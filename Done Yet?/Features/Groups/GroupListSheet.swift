@@ -42,7 +42,9 @@ struct GroupListSheet: View {
                         .onDelete(perform: delete)
                         .onMove(perform: move)
                     }
-                    .listStyle(.plain)
+                    // Rounded, margined rows — matching the card look the rest of the app uses
+                    // (Settings) — instead of `.plain`'s edge-to-edge, unrounded rows.
+                    .listStyle(.insetGrouped)
                     .scrollContentBackground(.hidden)
                 }
             }
