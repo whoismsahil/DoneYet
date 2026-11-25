@@ -65,6 +65,16 @@ struct RootView: View {
                     }
                     .foregroundStyle(isSelected ? AppColors.accent : AppColors.textPrimary)
                     .frame(maxWidth: .infinity, minHeight: 56)
+                    .background {
+                        // The glass tab bar's blur makes foreground colour alone an unreliable
+                        // contrast cue — a tinted pill behind the icon keeps the selected tab
+                        // readable regardless of accent or what's showing through the glass.
+                        if isSelected {
+                            Capsule()
+                                .fill(AppColors.accent.opacity(0.16))
+                                .padding(.vertical, 2)
+                        }
+                    }
                     .contentShape(Rectangle())
                 }
                 .buttonStyle(.plain)

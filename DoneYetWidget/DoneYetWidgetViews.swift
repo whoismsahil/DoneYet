@@ -57,7 +57,11 @@ struct DoneYetWidgetEntryView: View {
                         actionLabel(for: reminder.buttonText)
                     }
                 }
-                .frame(minWidth: 96, minHeight: 56, alignment: .bottomTrailing)
+                // Matches the `actionSize * 2` empty space the title column reserves below
+                // itself (see `widgetCanvas`) exactly, so this button's actual tap region can
+                // never grow taller than that and encroach on the title — which is what let a
+                // tap on a long, wrapped title complete the reminder instead.
+                .frame(minWidth: 96, minHeight: actionSize * 2, alignment: .bottomTrailing)
                 .contentShape(Rectangle())
             }
             .buttonStyle(.plain)
