@@ -22,21 +22,26 @@ struct HomeView: View {
                 ScreenTitle(title: "reminders", count: allReminders.count) {
                     withAnimation(.snappy) { isSearchVisible = true }
                 }
-                reminderList
-            }
-            .background(AppColors.pageBackground)
-            .toolbarTitleDisplayMode(.inline)
-            .toolbar {
-                ToolbarItem(placement: .topBarLeading) {
+                // A system toolbar item here floats alone with nothing else in the nav bar to
+                // sit beside, since the title itself is this custom view, not the real one — an
+                // inline overlay keeps it level with the title's own text instead.
+                .overlay(alignment: .leading) {
                     Button {
                         showingGroups = true
                     } label: {
                         Image(systemName: "list.bullet")
+                            .font(.system(size: 18, weight: .medium))
                             .foregroundStyle(AppColors.textPrimary)
+                            .frame(width: 44, height: 44)
+                            .contentShape(Rectangle())
                     }
+                    .padding(.leading, AppLayout.sideMargin - 10)
                     .accessibilityLabel("Lists")
                 }
+                reminderList
             }
+            .background(AppColors.pageBackground)
+            .toolbarTitleDisplayMode(.inline)
             .sheet(isPresented: $showingGroups) {
                 GroupListSheet()
                     .onDisappear { reloadReminders() }
