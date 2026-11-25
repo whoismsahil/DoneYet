@@ -191,9 +191,10 @@ struct WindEmptyState: View {
 typealias RemindersEmptyState = WindEmptyState
 
 extension View {
-    /// List row chrome for the handwritten lists: page background, no separators, shared side margins.
-    func handListRow() -> some View {
-        listRowBackground(Color.clear)
+    /// List row chrome for the handwritten lists: page background (or a given tint), no
+    /// separators, shared side margins.
+    func handListRow(background: Color = .clear) -> some View {
+        listRowBackground(background)
             .listRowSeparator(.hidden)
             // The 44pt checkbox frame centres a 24pt circle, so 10pt here puts the circle 20pt in.
             .listRowInsets(EdgeInsets(top: 0, leading: AppLayout.sideMargin - 10, bottom: 0, trailing: AppLayout.sideMargin))

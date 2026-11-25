@@ -29,13 +29,19 @@ struct HomeView: View {
                     Button {
                         showingGroups = true
                     } label: {
-                        Image(systemName: "list.bullet")
-                            .font(.system(size: 18, weight: .medium))
+                        // Same hand-drawn icon as the Today tab's list-mode toggle, so "list" means
+                        // the same glyph everywhere in the app.
+                        Image("ModeList")
+                            .resizable()
+                            .scaledToFit()
+                            .frame(width: 20, height: 20)
                             .foregroundStyle(AppColors.textPrimary)
-                            .frame(width: 44, height: 44)
-                            .contentShape(Rectangle())
+                            .frame(width: 40, height: 40)
+                            .background(AppColors.cardBackground, in: Circle())
+                            .overlay(Circle().strokeBorder(AppColors.divider, lineWidth: 1))
+                            .contentShape(Circle())
                     }
-                    .padding(.leading, AppLayout.sideMargin - 10)
+                    .padding(.leading, AppLayout.sideMargin)
                     .accessibilityLabel("Lists")
                 }
                 reminderList
@@ -113,7 +119,11 @@ struct HomeView: View {
                 ForEach(sections(in: matches)) { section in
                     Section {
                         ForEach(section.reminders, id: \.id) { reminder in
-                            reminderRow(reminder)
+                            // Tinted with the list's own colour (or a neutral grey for "Other"),
+                            // flush with no visible seams between rows — reads as one grouped
+                            // block per list, Todoist-style, instead of a plain header over an
+                            // otherwise-flat list.
+                            reminderRow(reminder, tint: section.colorHex.map { Self.color($0).opacity(0.08) } ?? AppColors.hover)
                         }
                     } header: {
                         sectionHeader(section)
@@ -134,16 +144,21 @@ struct HomeView: View {
     }
 
     private func sectionHeader(_ section: GroupSection) -> some View {
-        HStack(spacing: 6) {
+        HStack(spacing: 8) {
             if let colorHex = section.colorHex {
                 Circle()
                     .fill(Self.color(colorHex))
-                    .frame(width: 8, height: 8)
+                    .frame(width: 10, height: 10)
             }
             Text(section.title.lowercased())
+                .font(HandFont.title)
+                .foregroundStyle(AppColors.textPrimary)
+            Text("(\(section.reminders.count))")
+                .font(HandFont.meta)
+                .foregroundStyle(AppColors.textSecondary)
+            Spacer(minLength: 0)
         }
-        .font(HandFont.callout)
-        .foregroundStyle(AppColors.textSecondary)
+        .padding(.top, 6)
     }
 
     private static func color(_ hex: UInt32) -> Color {
@@ -154,14 +169,14 @@ struct HomeView: View {
         )
     }
 
-    private func reminderRow(_ reminder: Reminder) -> some View {
+    private func reminderRow(_ reminder: Reminder, tint: Color? = nil) -> some View {
         HandReminderRow(
             title: reminder.title,
             subtitle: reminder.scheduleLine(),
             isDone: reminder.state() == .done,
             onComplete: reminder.canComplete() ? { complete(reminder) } : nil
         )
-        .handListRow()
+        .handListRow(background: tint ?? Color.clear)
         .reminderActions(
             reminder,
             onEdit: { navigation.editorMode = .edit($0) },
