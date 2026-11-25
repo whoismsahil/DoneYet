@@ -64,17 +64,19 @@ struct RootView: View {
                             .font(HandFont.meta)
                     }
                     .foregroundStyle(isSelected ? AppColors.accent : AppColors.textPrimary)
-                    .frame(maxWidth: .infinity, minHeight: 56)
+                    .padding(.horizontal, 10)
+                    .padding(.vertical, 6)
                     .background {
                         // The glass tab bar's blur makes foreground colour alone an unreliable
                         // contrast cue — a tinted pill behind the icon keeps the selected tab
                         // readable regardless of accent or what's showing through the glass.
+                        // Sized to the content (not the full tab slot) so it can't crowd the icon
+                        // or reach the outer capsule's rounded corner.
                         if isSelected {
-                            Capsule()
-                                .fill(AppColors.accent.opacity(0.16))
-                                .padding(.vertical, 2)
+                            Capsule().fill(AppColors.accent.opacity(0.16))
                         }
                     }
+                    .frame(maxWidth: .infinity, minHeight: 56)
                     .contentShape(Rectangle())
                 }
                 .buttonStyle(.plain)
