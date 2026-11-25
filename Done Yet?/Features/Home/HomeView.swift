@@ -119,11 +119,7 @@ struct HomeView: View {
                 ForEach(sections(in: matches)) { section in
                     Section {
                         ForEach(section.reminders, id: \.id) { reminder in
-                            // Tinted with the list's own colour (or a neutral grey for "Other"),
-                            // flush with no visible seams between rows — reads as one grouped
-                            // block per list, Todoist-style, instead of a plain header over an
-                            // otherwise-flat list.
-                            reminderRow(reminder, tint: section.colorHex.map { Self.color($0).opacity(0.08) } ?? AppColors.hover)
+                            reminderRow(reminder)
                         }
                     } header: {
                         sectionHeader(section)
@@ -169,14 +165,14 @@ struct HomeView: View {
         )
     }
 
-    private func reminderRow(_ reminder: Reminder, tint: Color? = nil) -> some View {
+    private func reminderRow(_ reminder: Reminder) -> some View {
         HandReminderRow(
             title: reminder.title,
             subtitle: reminder.scheduleLine(),
             isDone: reminder.state() == .done,
             onComplete: reminder.canComplete() ? { complete(reminder) } : nil
         )
-        .handListRow(background: tint ?? Color.clear)
+        .handListRow()
         .reminderActions(
             reminder,
             onEdit: { navigation.editorMode = .edit($0) },
