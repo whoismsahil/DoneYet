@@ -48,6 +48,11 @@ struct ReminderEditorView: View {
                             }
                         }
 
+                    // A row of quick-pick chips (list, repeat, date, time), each opening a small
+                    // popover — Todoist's quick-add pattern — instead of a Form full of sections.
+                    QuickOptionsRow(viewModel: viewModel)
+                        .listRowInsets(EdgeInsets(top: 8, leading: 0, bottom: 0, trailing: 0))
+
                     if viewModel.title.isEmpty {
                         Text("Add a day or time and it's set for you.")
                             .font(HandFont.meta)
@@ -69,78 +74,6 @@ struct ReminderEditorView: View {
                     }
                 }
                 .listRowBackground(AppColors.cardBackground)
-
-                if !viewModel.groups.isEmpty {
-                    Section("List") {
-                        Picker("List", selection: $viewModel.selectedGroupID) {
-                            Text("No List").tag(UUID?.none)
-                            ForEach(viewModel.groups) { group in
-                                Label {
-                                    Text(group.name)
-                                } icon: {
-                                    Circle().fill(Self.color(group.colorHex)).frame(width: 10, height: 10)
-                                }
-                                .tag(Optional(group.id))
-                            }
-                        }
-                    }
-                    .listRowBackground(AppColors.cardBackground)
-                }
-
-                if viewModel.hasEnteredTitle {
-                    Section("Repeat") {
-                        Picker("Repeat", selection: $viewModel.repeatType) {
-                            ForEach(RepeatType.allCases) { type in
-                                Text(type.displayName).tag(type)
-                            }
-                        }
-                        if viewModel.repeatType == .custom {
-                            Stepper(
-                                "Every \(viewModel.repeatInterval) days",
-                                value: $viewModel.repeatInterval,
-                                in: 2...30
-                            )
-
-                            Text("Or select weekdays")
-                                .font(HandFont.meta)
-                                .foregroundStyle(.secondary)
-
-                            WeekdaySelector(selectedWeekdays: $viewModel.selectedWeekdays) { weekday in
-                                viewModel.toggleWeekday(weekday)
-                            }
-                        }
-                    }
-                    .listRowBackground(AppColors.cardBackground)
-
-                    Section("When") {
-                        Toggle("Date", isOn: Binding(
-                            get: { viewModel.hasScheduledDate },
-                            set: { viewModel.setHasScheduledDate($0) }
-                        ))
-
-                        if viewModel.hasScheduledDate {
-                            DatePicker(
-                                "Date",
-                                selection: $viewModel.scheduledDate,
-                                displayedComponents: .date
-                            )
-                        }
-
-                        Toggle("Time", isOn: Binding(
-                            get: { viewModel.hasScheduledTime },
-                            set: { viewModel.setHasScheduledTime($0) }
-                        ))
-
-                        if viewModel.hasScheduledTime {
-                            DatePicker(
-                                "Time",
-                                selection: $viewModel.scheduledTime,
-                                displayedComponents: .hourAndMinute
-                            )
-                        }
-                    }
-                    .listRowBackground(AppColors.cardBackground)
-                }
             }
             .scrollContentBackground(.hidden)
             .font(HandFont.body)
@@ -227,6 +160,193 @@ struct ReminderEditorView: View {
             green: Double((hex >> 8) & 0xFF) / 255,
             blue: Double(hex & 0xFF) / 255
         )
+    }
+}
+
+/// The list/repeat/date/time quick picks, each a small pill that opens a compact popover —
+/// Todoist's quick-add row, in place of a Form full of sections.
+private struct QuickOptionsRow: View {
+    @Bindable var viewModel: ReminderEditorViewModel
+    @State private var showingDate = false
+    @State private var showingTime = false
+    @State private var showingRepeat = false
+    @State private var showingCustomRepeat = false
+
+    private static let dateFormat = Date.FormatStyle.dateTime.month(.abbreviated).day()
+    private static let timeFormat = Date.FormatStyle.dateTime.hour().minute()
+
+    var body: some View {
+        ScrollView(.horizontal, showsIndicators: false) {
+            HStack(spacing: 8) {
+                if !viewModel.groups.isEmpty {
+                    listChip
+                }
+                repeatChip
+                dateChip
+                timeChip
+            }
+            .padding(.horizontal, 16)
+        }
+    }
+
+    private var selectedGroup: ReminderGroup? {
+        viewModel.groups.first { $0.id == viewModel.selectedGroupID }
+    }
+
+    private var listChip: some View {
+        Menu {
+            Button("No List") { viewModel.selectedGroupID = nil }
+            ForEach(viewModel.groups) { group in
+                Button(group.name) { viewModel.selectedGroupID = group.id }
+            }
+        } label: {
+            if let group = selectedGroup {
+                chip(icon: nil, dot: ReminderEditorView.color(group.colorHex), text: group.name, isSet: true)
+            } else {
+                chip(icon: "list.bullet", text: "List", isSet: false)
+            }
+        }
+    }
+
+    private var repeatChip: some View {
+        Menu {
+            ForEach(RepeatType.allCases.filter { $0 != .custom }) { type in
+                Button(type.displayName) { viewModel.repeatType = type }
+            }
+            Button(viewModel.repeatType == .custom ? "Edit Custom…" : "Custom…") {
+                showingCustomRepeat = true
+            }
+        } label: {
+            chip(icon: "repeat", text: viewModel.repeatType == .never ? "Repeat" : repeatText, isSet: viewModel.repeatType != .never)
+        }
+        .sheet(isPresented: $showingCustomRepeat) {
+            CustomRepeatSheet(viewModel: viewModel)
+        }
+    }
+
+    private var repeatText: String {
+        guard viewModel.repeatType == .custom else { return viewModel.repeatType.displayName }
+        if !viewModel.selectedWeekdays.isEmpty {
+            let symbols = Calendar.current.shortWeekdaySymbols
+            let names = viewModel.selectedWeekdays.sorted().compactMap { $0 >= 1 && $0 <= 7 ? symbols[$0 - 1] : nil }
+            return names.joined(separator: ", ")
+        }
+        return "Every \(viewModel.repeatInterval) days"
+    }
+
+    private var dateChip: some View {
+        Button {
+            if !viewModel.hasScheduledDate { viewModel.setHasScheduledDate(true) }
+            showingDate = true
+        } label: {
+            chip(
+                icon: "calendar",
+                text: viewModel.hasScheduledDate ? viewModel.scheduledDate.formatted(Self.dateFormat) : "Date",
+                isSet: viewModel.hasScheduledDate
+            )
+        }
+        .popover(isPresented: $showingDate) {
+            VStack(spacing: 12) {
+                DatePicker("Date", selection: $viewModel.scheduledDate, displayedComponents: .date)
+                    .datePickerStyle(.graphical)
+                    .labelsHidden()
+                if viewModel.hasScheduledDate {
+                    Button("Remove Date", role: .destructive) {
+                        viewModel.setHasScheduledDate(false)
+                        showingDate = false
+                    }
+                }
+            }
+            .padding()
+            .frame(minWidth: 320)
+            .presentationCompactAdaptation(.popover)
+        }
+    }
+
+    private var timeChip: some View {
+        Button {
+            if !viewModel.hasScheduledTime { viewModel.setHasScheduledTime(true) }
+            showingTime = true
+        } label: {
+            chip(
+                icon: "clock",
+                text: viewModel.hasScheduledTime ? viewModel.scheduledTime.formatted(Self.timeFormat) : "Time",
+                isSet: viewModel.hasScheduledTime
+            )
+        }
+        .popover(isPresented: $showingTime) {
+            VStack(spacing: 12) {
+                DatePicker("Time", selection: $viewModel.scheduledTime, displayedComponents: .hourAndMinute)
+                    .datePickerStyle(.wheel)
+                    .labelsHidden()
+                if viewModel.hasScheduledTime {
+                    Button("Remove Time", role: .destructive) {
+                        viewModel.setHasScheduledTime(false)
+                        showingTime = false
+                    }
+                }
+            }
+            .padding()
+            .presentationCompactAdaptation(.popover)
+        }
+    }
+
+    private func chip(icon: String?, dot: Color? = nil, text: String, isSet: Bool) -> some View {
+        HStack(spacing: 6) {
+            if let dot {
+                Circle().fill(dot).frame(width: 10, height: 10)
+            } else if let icon {
+                Image(systemName: icon)
+                    .font(.system(size: 13, weight: .medium))
+            }
+            Text(text)
+                .font(HandFont.callout)
+                .lineLimit(1)
+        }
+        .foregroundStyle(isSet ? AppColors.accentText : AppColors.textSecondary)
+        .padding(.horizontal, 12)
+        .frame(minHeight: 36)
+        .background(isSet ? AppColors.accent.opacity(0.12) : AppColors.hover, in: Capsule())
+        .contentShape(Capsule())
+    }
+}
+
+/// The custom repeat's own small sheet: an interval stepper, or specific weekdays.
+private struct CustomRepeatSheet: View {
+    @Environment(\.dismiss) private var dismiss
+    @Bindable var viewModel: ReminderEditorViewModel
+
+    var body: some View {
+        NavigationStack {
+            Form {
+                Section {
+                    Stepper(
+                        "Every \(viewModel.repeatInterval) days",
+                        value: $viewModel.repeatInterval,
+                        in: 2...30
+                    )
+                }
+                .listRowBackground(AppColors.cardBackground)
+
+                Section("Or select weekdays") {
+                    WeekdaySelector(selectedWeekdays: $viewModel.selectedWeekdays) { weekday in
+                        viewModel.toggleWeekday(weekday)
+                    }
+                }
+                .listRowBackground(AppColors.cardBackground)
+            }
+            .scrollContentBackground(.hidden)
+            .background(AppColors.pageBackground)
+            .onAppear { viewModel.repeatType = .custom }
+            .navigationTitle("Custom Repeat")
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar {
+                ToolbarItem(placement: .confirmationAction) {
+                    ConfirmToolbarButton { dismiss() }
+                }
+            }
+        }
+        .tint(AppColors.accent)
     }
 }
 
