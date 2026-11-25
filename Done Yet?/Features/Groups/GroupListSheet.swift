@@ -59,7 +59,10 @@ struct GroupListSheet: View {
                     Button {
                         showingNewGroup = true
                     } label: {
-                        Image(systemName: "plus")
+                        Image("PlusStandalone")
+                            .resizable()
+                            .scaledToFit()
+                            .frame(width: 16, height: 16)
                             .foregroundStyle(AppColors.accent)
                     }
                     .accessibilityLabel("New list")
@@ -82,6 +85,7 @@ struct GroupListSheet: View {
             }
         }
         .tint(AppColors.accent)
+        .presentationDragIndicator(.visible)
     }
 
     private func load() {
@@ -194,6 +198,7 @@ private struct GroupEditorSheet: View {
             }
         }
         .tint(AppColors.accent)
+        .presentationDragIndicator(.visible)
     }
 
     private func swatch(_ hex: UInt32) -> some View {
