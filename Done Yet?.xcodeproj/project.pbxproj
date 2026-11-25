@@ -70,6 +70,7 @@
 				Models/CompletionRecord.swift,
 				Models/Reminder.swift,
 				Models/ReminderDraft.swift,
+				Models/ReminderGroup.swift,
 				Models/RepeatType.swift,
 				Services/RecurrenceService.swift,
 				Services/ReminderService.swift,

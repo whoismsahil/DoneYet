@@ -34,6 +34,11 @@ final class Reminder {
     var iconEmoji: String = ""
     var showsIconOnWidget: Bool = true
 
+    /// The list this reminder belongs to, if any. Deleting the group un-assigns its reminders
+    /// rather than deleting them.
+    @Relationship(deleteRule: .nullify)
+    var group: ReminderGroup?
+
     init(
         id: UUID = UUID(),
         title: String,

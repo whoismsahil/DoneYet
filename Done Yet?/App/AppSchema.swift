@@ -9,7 +9,7 @@ enum AppSchema {
     private nonisolated static let logger = Logger(subsystem: "DoneYet", category: "Persistence")
 
     private nonisolated static func makeContainer() -> ModelContainer {
-        let schema = Schema([Reminder.self, CompletionRecord.self])
+        let schema = Schema([Reminder.self, CompletionRecord.self, ReminderGroup.self])
 
         guard let groupURL = FileManager.default.containerURL(
             forSecurityApplicationGroupIdentifier: AppGroupConstants.identifier

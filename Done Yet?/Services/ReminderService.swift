@@ -59,12 +59,25 @@ struct ReminderService {
         ))
     }
 
+    func groups() throws -> [ReminderGroup] {
+        try context.fetch(FetchDescriptor<ReminderGroup>(
+            sortBy: [SortDescriptor(\.sortOrder)]
+        ))
+    }
+
+    func group(id: UUID?) throws -> ReminderGroup? {
+        guard let id else { return nil }
+        var descriptor = FetchDescriptor<ReminderGroup>(predicate: #Predicate { $0.id == id })
+        descriptor.fetchLimit = 1
+        return try context.fetch(descriptor).first
+    }
+
     // MARK: - Writes
 
     @discardableResult
     func create(from draft: ReminderDraft) throws -> Reminder {
         let reminder = Reminder(title: draft.title)
-        draft.apply(to: reminder)
+        draft.apply(to: reminder, group: try group(id: draft.groupID))
         reminder.nextOccurrence = recurrence.initialOccurrence(for: reminder)
         context.insert(reminder)
         try commit(updatingNotificationsFor: [reminder])
@@ -75,7 +88,7 @@ struct ReminderService {
         guard let reminder = try reminder(id: id) else { throw ReminderServiceError.reminderNotFound }
 
         let scheduleChanged = !draft.hasSameSchedule(as: reminder)
-        draft.apply(to: reminder)
+        draft.apply(to: reminder, group: try group(id: draft.groupID))
         reminder.updatedAt = .now
 
         if scheduleChanged {
@@ -153,6 +166,41 @@ struct ReminderService {
     func deleteRecords(ids: Set<UUID>) throws {
         guard !ids.isEmpty else { return }
         try context.delete(model: CompletionRecord.self, where: #Predicate { ids.contains($0.id) })
+        try commit(updatingNotificationsFor: [])
+    }
+
+    // MARK: - Groups
+
+    @discardableResult
+    func createGroup(name: String, colorHex: UInt32) throws -> ReminderGroup {
+        let group = ReminderGroup(name: name, colorHex: colorHex, sortOrder: try groups().count)
+        context.insert(group)
+        try commit(updatingNotificationsFor: [])
+        return group
+    }
+
+    func updateGroup(_ group: ReminderGroup, name: String, colorHex: UInt32) throws {
+        group.name = name
+        group.colorHex = colorHex
+        try commit(updatingNotificationsFor: [])
+    }
+
+    /// Reorders every group to match `orderedIDs`. Any group not listed keeps its relative order
+    /// after the ones that are.
+    func reorderGroups(_ orderedIDs: [UUID]) throws {
+        let all = try groups()
+        let indexByID = Dictionary(uniqueKeysWithValues: orderedIDs.enumerated().map { ($1, $0) })
+        for group in all {
+            if let index = indexByID[group.id] {
+                group.sortOrder = index
+            }
+        }
+        try commit(updatingNotificationsFor: [])
+    }
+
+    /// Deletes the list. Its reminders stay, un-assigned (see `Reminder.group`'s delete rule).
+    func deleteGroup(_ group: ReminderGroup) throws {
+        context.delete(group)
         try commit(updatingNotificationsFor: [])
     }
 

@@ -10,6 +10,9 @@ struct ReminderDraft: Equatable {
     var reminderHour: Int?
     var reminderMinute: Int?
     var scheduledDate: Date?
+    /// The list this reminder belongs to, if any. Resolved to a `ReminderGroup` by the service,
+    /// which has the context to fetch it.
+    var groupID: UUID?
 }
 
 extension ReminderDraft {
@@ -26,7 +29,8 @@ extension ReminderDraft {
         )
     }
 
-    func apply(to reminder: Reminder) {
+    /// `group` is resolved by the caller, which has the context to fetch it from `groupID`.
+    func apply(to reminder: Reminder, group: ReminderGroup?) {
         reminder.title = title
         reminder.completionButtonText = completionButtonText
         reminder.repeatType = repeatType
@@ -35,6 +39,7 @@ extension ReminderDraft {
         reminder.reminderHour = reminderHour
         reminder.reminderMinute = reminderMinute
         reminder.scheduledDate = scheduledDate
+        reminder.group = group
     }
 
     func hasSameSchedule(as reminder: Reminder) -> Bool {

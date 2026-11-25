@@ -16,6 +16,8 @@ final class ReminderEditorViewModel {
     var hasScheduledDate: Bool = false
     var scheduledDate: Date = Calendar.current.startOfDay(for: .now)
     var completionButtonText: String = Reminder.defaultCompletionLabel
+    var selectedGroupID: UUID?
+    private(set) var groups: [ReminderGroup] = []
     /// The schedule last read from the title. Fields change only when this changes, so manual
     /// edits stick until the title says something new.
     private(set) var parsedTitle = ParsedTitle(title: "")
@@ -25,8 +27,10 @@ final class ReminderEditorViewModel {
 
     init(mode: ReminderEditorMode) {
         self.mode = mode
+        groups = (try? ReminderService().groups()) ?? []
 
         if case .edit(let reminder) = mode {
+            selectedGroupID = reminder.group?.id
             title = String(reminder.title.prefix(Self.titleLimit))
             repeatType = reminder.repeatType
             repeatInterval = max(reminder.repeatInterval ?? 2, 2)
@@ -179,7 +183,8 @@ final class ReminderEditorViewModel {
             weekdays: weekdaysValue,
             reminderHour: hourMinute?.hour,
             reminderMinute: hourMinute?.minute,
-            scheduledDate: hasScheduledDate ? Calendar.current.startOfDay(for: scheduledDate) : nil
+            scheduledDate: hasScheduledDate ? Calendar.current.startOfDay(for: scheduledDate) : nil,
+            groupID: selectedGroupID
         )
     }
 

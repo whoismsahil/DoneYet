@@ -70,6 +70,23 @@ struct ReminderEditorView: View {
                 }
                 .listRowBackground(AppColors.cardBackground)
 
+                if !viewModel.groups.isEmpty {
+                    Section("List") {
+                        Picker("List", selection: $viewModel.selectedGroupID) {
+                            Text("No List").tag(UUID?.none)
+                            ForEach(viewModel.groups) { group in
+                                Label {
+                                    Text(group.name)
+                                } icon: {
+                                    Circle().fill(Self.color(group.colorHex)).frame(width: 10, height: 10)
+                                }
+                                .tag(Optional(group.id))
+                            }
+                        }
+                    }
+                    .listRowBackground(AppColors.cardBackground)
+                }
+
                 if viewModel.hasEnteredTitle {
                     Section("Repeat") {
                         Picker("Repeat", selection: $viewModel.repeatType) {
@@ -202,6 +219,14 @@ struct ReminderEditorView: View {
         } catch {
             errorMessage = error.localizedDescription
         }
+    }
+
+    fileprivate static func color(_ hex: UInt32) -> Color {
+        Color(
+            red: Double((hex >> 16) & 0xFF) / 255,
+            green: Double((hex >> 8) & 0xFF) / 255,
+            blue: Double(hex & 0xFF) / 255
+        )
     }
 }
 

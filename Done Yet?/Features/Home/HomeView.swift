@@ -9,6 +9,7 @@ struct HomeView: View {
     @State private var pendingDelete: Reminder?
     @State private var searchText = ""
     @State private var isSearchVisible = false
+    @State private var showingGroups = false
 
     private var allReminders: [Reminder] {
         viewModel.reminders + viewModel.pausedReminders
@@ -25,6 +26,21 @@ struct HomeView: View {
             }
             .background(AppColors.pageBackground)
             .toolbarTitleDisplayMode(.inline)
+            .toolbar {
+                ToolbarItem(placement: .topBarLeading) {
+                    Button {
+                        showingGroups = true
+                    } label: {
+                        Image(systemName: "list.bullet")
+                            .foregroundStyle(AppColors.textPrimary)
+                    }
+                    .accessibilityLabel("Lists")
+                }
+            }
+            .sheet(isPresented: $showingGroups) {
+                GroupListSheet()
+                    .onDisappear { reloadReminders() }
+            }
             .onAppear {
                 reloadReminders()
             }
@@ -49,6 +65,29 @@ struct HomeView: View {
         }
     }
 
+    private struct GroupSection: Identifiable {
+        let id: UUID?
+        let title: String
+        let colorHex: UInt32?
+        let reminders: [Reminder]
+    }
+
+    /// Reminders split into their lists, in list order, with an "Other" section for anything
+    /// unassigned. Only computed once at least one list exists — otherwise the view stays flat,
+    /// same as before this feature existed.
+    private func sections(in matches: [Reminder]) -> [GroupSection] {
+        var result = viewModel.groups.compactMap { group -> GroupSection? in
+            let items = matches.filter { $0.group?.id == group.id }
+            guard !items.isEmpty else { return nil }
+            return GroupSection(id: group.id, title: group.name, colorHex: group.colorHex, reminders: items)
+        }
+        let ungrouped = matches.filter { $0.group == nil }
+        if !ungrouped.isEmpty {
+            result.append(GroupSection(id: nil, title: "Other", colorHex: nil, reminders: ungrouped))
+        }
+        return result
+    }
+
     private var reminderList: some View {
         List {
             if isSearchVisible {
@@ -56,14 +95,25 @@ struct HomeView: View {
                     .searchFieldRow()
             }
 
-
             let matches = allReminders.filter { $0.title.matchesSearch(searchText) }
             if viewModel.hasAnyReminders, matches.isEmpty {
                 NoMatchesRow(text: "No reminders match “\(searchText)”.")
             }
 
-            ForEach(matches, id: \.id) { reminder in
-                reminderRow(reminder)
+            if viewModel.groups.isEmpty {
+                ForEach(matches, id: \.id) { reminder in
+                    reminderRow(reminder)
+                }
+            } else {
+                ForEach(sections(in: matches)) { section in
+                    Section {
+                        ForEach(section.reminders, id: \.id) { reminder in
+                            reminderRow(reminder)
+                        }
+                    } header: {
+                        sectionHeader(section)
+                    }
+                }
             }
         }
         .listStyle(.plain)
@@ -76,6 +126,27 @@ struct HomeView: View {
                 WindEmptyState()
             }
         }
+    }
+
+    private func sectionHeader(_ section: GroupSection) -> some View {
+        HStack(spacing: 6) {
+            if let colorHex = section.colorHex {
+                Circle()
+                    .fill(Self.color(colorHex))
+                    .frame(width: 8, height: 8)
+            }
+            Text(section.title.lowercased())
+        }
+        .font(HandFont.callout)
+        .foregroundStyle(AppColors.textSecondary)
+    }
+
+    private static func color(_ hex: UInt32) -> Color {
+        Color(
+            red: Double((hex >> 16) & 0xFF) / 255,
+            green: Double((hex >> 8) & 0xFF) / 255,
+            blue: Double(hex & 0xFF) / 255
+        )
     }
 
     private func reminderRow(_ reminder: Reminder) -> some View {

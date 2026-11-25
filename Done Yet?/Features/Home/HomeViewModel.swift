@@ -5,6 +5,7 @@ import SwiftUI
 final class HomeViewModel {
     private(set) var reminders: [Reminder] = []
     private(set) var pausedReminders: [Reminder] = []
+    private(set) var groups: [ReminderGroup] = []
     private(set) var errorMessage: String?
 
     var hasAnyReminders: Bool {
@@ -20,6 +21,7 @@ final class HomeViewModel {
         do {
             reminders = try service.activeReminders()
             pausedReminders = try service.pausedReminders()
+            groups = try service.groups()
             errorMessage = nil
         } catch {
             errorMessage = error.localizedDescription
