@@ -17,6 +17,7 @@ enum AppSheet: Identifiable {
     case pets
     case appIcon
     case paywall
+    case auth
 
     var id: String {
         switch self {
@@ -24,6 +25,7 @@ enum AppSheet: Identifiable {
         case .pets: "pets"
         case .appIcon: "appIcon"
         case .paywall: "paywall"
+        case .auth: "auth"
         }
     }
 }

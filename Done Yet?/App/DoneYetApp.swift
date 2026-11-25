@@ -51,6 +51,7 @@ private struct AppRootView: View {
     @State private var purchaseService = PurchaseService()
     @State private var navigation = AppNavigation()
     @State private var toast = AppToastBanner()
+    @State private var authService = AuthService()
 
     @AppStorage(AccentOption.storageKey, store: AccentOption.store) private var accent = AccentOption.tangerine.rawValue
 
@@ -70,6 +71,7 @@ private struct AppRootView: View {
             .environment(purchaseService)
             .environment(navigation)
             .environment(toast)
+            .environment(authService)
             .font(HandFont.body)
             .tint(AppColors.accent)
             .preferredColorScheme(appearanceManager.colorScheme)
@@ -103,6 +105,9 @@ private struct AppRootView: View {
                         .environment(purchaseService)
                 case .paywall:
                     ProPaywallView(purchaseService: purchaseService)
+                case .auth:
+                    AuthSheet()
+                        .environment(authService)
                 }
                 }
                 .tint(AppColors.accent)

@@ -59,7 +59,12 @@ final class AuthService {
                 Self.nameDefaults.set(trimmedName, forKey: Self.nameKey(for: response.user.id))
             }
             self.needsEmailConfirmation = response.session == nil
-            self.user = response.user
+            // Only a confirmed session means the person is actually signed in — setting `user`
+            // from `response.user` regardless of `session` showed a signed-in account view for
+            // one that still needed email confirmation and had no real session yet.
+            if let session = response.session {
+                self.user = session.user
+            }
         }
     }
 
@@ -111,6 +116,7 @@ final class AuthService {
         await perform {
             try await self.client.signOut()
             self.user = nil
+            self.needsEmailConfirmation = false
         }
     }
 

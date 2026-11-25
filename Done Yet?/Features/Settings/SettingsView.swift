@@ -8,6 +8,7 @@ struct SettingsView: View {
     @Environment(WidgetPetManager.self) private var petManager
     @Environment(PurchaseService.self) private var purchaseService
     @Environment(AppNavigation.self) private var navigation
+    @Environment(AuthService.self) private var authService
     /// The icon the system is showing. Re-read whenever a sheet closes, since the icon sheet can change it.
     @State private var appIcon = AppIconManager.resolvedCurrent()
     @AppStorage(AccentOption.storageKey, store: AccentOption.store) private var accent = AccentOption.tangerine.rawValue
@@ -19,6 +20,25 @@ struct SettingsView: View {
                 ScreenTitle(title: "settings")
                 ScrollView {
                     VStack(alignment: .leading, spacing: 0) {
+
+                        SettingsHeader(title: "Account")
+                        SettingsCard {
+                            Button {
+                                navigation.sheet = .auth
+                            } label: {
+                                HStack(spacing: 12) {
+                                    Text("Account")
+                                        .foregroundStyle(AppColors.textPrimary)
+                                    Spacer()
+                                    NotionValueLabel(text: authService.displayName ?? "Sign in")
+                                    Image(systemName: "chevron.right")
+                                        .font(HandFont.caption)
+                                        .foregroundStyle(AppColors.textSecondary.opacity(0.6))
+                                }
+                                .settingsRow()
+                            }
+                            .buttonStyle(.plain)
+                        }
 
                         SettingsHeader(title: "Preferences")
                         SettingsCard {
