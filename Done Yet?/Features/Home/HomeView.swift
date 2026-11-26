@@ -30,16 +30,15 @@ struct HomeView: View {
                         showingGroups = true
                     } label: {
                         // Same hand-drawn icon as the Today tab's list-mode toggle, so "list" means
-                        // the same glyph everywhere in the app.
+                        // the same glyph everywhere in the app. Standalone, no card/circle behind
+                        // it — just the icon, at a size that reads clearly next to the title.
                         Image("ModeList")
                             .resizable()
                             .scaledToFit()
-                            .frame(width: 20, height: 20)
+                            .frame(width: 26, height: 26)
                             .foregroundStyle(AppColors.textPrimary)
-                            .frame(width: 40, height: 40)
-                            .background(AppColors.cardBackground, in: Circle())
-                            .overlay(Circle().strokeBorder(AppColors.divider, lineWidth: 1))
-                            .contentShape(Circle())
+                            .frame(width: 44, height: 44)
+                            .contentShape(Rectangle())
                     }
                     .padding(.leading, AppLayout.sideMargin)
                     .accessibilityLabel("Lists")
@@ -158,7 +157,7 @@ struct HomeView: View {
                 .foregroundStyle(AppColors.textSecondary)
             Spacer(minLength: 0)
         }
-        .padding(.top, 6)
+        .padding(.top, 24)
     }
 
     private static func color(_ hex: UInt32) -> Color {

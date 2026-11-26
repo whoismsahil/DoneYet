@@ -120,6 +120,26 @@ final class AuthService {
         }
     }
 
+    // MARK: - Delete account
+
+    /// Permanently deletes the signed-in person's account and all their auth data. Calls the
+    /// `delete_user` Postgres function (see `supabase/delete_user.sql`) rather than the admin API,
+    /// so this never needs the service-role key on device: the function runs as its owner but is
+    /// written to only ever delete `auth.uid()` — the caller's own row, nothing else.
+    func deleteAccount() async {
+        await perform {
+            _ = try await SupabaseService.shared.rpc("delete_user").execute()
+            if let currentUser = self.user {
+                Self.nameDefaults.removeObject(forKey: Self.nameKey(for: currentUser.id))
+            }
+            // The account is already gone server-side at this point, so the sign-out call is
+            // just local cleanup — whether or not it round-trips successfully doesn't matter.
+            try? await self.client.signOut()
+            self.user = nil
+            self.needsEmailConfirmation = false
+        }
+    }
+
     func clearError() {
         errorMessage = nil
     }
