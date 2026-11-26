@@ -51,10 +51,9 @@ struct AuthSheet: View {
                 Text(authService.displayName ?? "Signed in")
                     .font(HandFont.title)
                     .foregroundStyle(AppColors.textPrimary)
-                Text("Your reminders sync across your signed-in devices.")
-                    .font(HandFont.callout)
+                Text("Syncing across devices")
+                    .font(HandFont.meta)
                     .foregroundStyle(AppColors.textSecondary)
-                    .multilineTextAlignment(.center)
             }
             .padding(.horizontal, AppLayout.sideMargin)
             Spacer(minLength: 0)
@@ -78,7 +77,10 @@ struct AuthSheet: View {
     }
 }
 
-/// The sign-in/sign-up form: Sign in with Apple, then email and password.
+/// The sign-in/sign-up form. Modelled on the minimal, mostly-wordless sign-in screens in apps
+/// like One Year and Grug: a bit of bare branding up top, the form fields, one primary button,
+/// and Apple as a smaller secondary option below it rather than a second headline act — no
+/// explanatory paragraphs.
 private struct SignInForm: View {
     @Environment(AuthService.self) private var authService
 
@@ -89,37 +91,26 @@ private struct SignInForm: View {
 
     var body: some View {
         ScrollView {
-            VStack(spacing: 20) {
-                Text("Sign in to sync your reminders across devices. The app keeps working fully offline either way.")
-                    .font(HandFont.callout)
-                    .foregroundStyle(AppColors.textSecondary)
-                    .multilineTextAlignment(.center)
-                    .padding(.horizontal, AppLayout.sideMargin)
+            VStack(spacing: 16) {
+                Spacer(minLength: 24)
+
+                Image(AppIconManager.resolvedCurrent().previewImageName)
+                    .resizable()
+                    .scaledToFit()
+                    .frame(width: 56, height: 56)
+                    .clipShape(RoundedRectangle(cornerRadius: 14, style: .continuous))
+
+                Text(isSigningUp ? "Create Account" : "Welcome Back")
+                    .font(HandFont.title)
+                    .foregroundStyle(AppColors.textPrimary)
 
                 if authService.needsEmailConfirmation {
-                    Text("Check your email to confirm your account, then sign in.")
-                        .font(HandFont.callout)
+                    Text("Check your email to confirm, then sign in.")
+                        .font(HandFont.meta)
                         .foregroundStyle(AppColors.accentText)
                         .multilineTextAlignment(.center)
                         .padding(.horizontal, AppLayout.sideMargin)
                 }
-
-                SignInWithAppleButton(.signIn) { request in
-                    request.requestedScopes = [.fullName, .email]
-                } onCompletion: { result in
-                    Task { await authService.handleAppleSignIn(result) }
-                }
-                .signInWithAppleButtonStyle(.black)
-                .frame(height: 50)
-                .clipShape(RoundedRectangle(cornerRadius: 14, style: .continuous))
-                .padding(.horizontal, AppLayout.sideMargin)
-
-                HStack(spacing: 12) {
-                    Rectangle().fill(AppColors.divider).frame(height: 1)
-                    Text("or").font(HandFont.meta).foregroundStyle(AppColors.textSecondary)
-                    Rectangle().fill(AppColors.divider).frame(height: 1)
-                }
-                .padding(.horizontal, AppLayout.sideMargin)
 
                 VStack(spacing: 12) {
                     if isSigningUp {
@@ -129,6 +120,7 @@ private struct SignInForm: View {
                     field("Password", text: $password, contentType: .password, isSecure: true)
                 }
                 .padding(.horizontal, AppLayout.sideMargin)
+                .padding(.top, 8)
 
                 Button {
                     Task {
@@ -139,7 +131,7 @@ private struct SignInForm: View {
                         }
                     }
                 } label: {
-                    Text(isSigningUp ? "Create Account" : "Sign In")
+                    Text(isSigningUp ? "Sign Up" : "Sign In")
                         .font(HandFont.body)
                         .frame(maxWidth: .infinity, minHeight: 50)
                 }
@@ -153,14 +145,25 @@ private struct SignInForm: View {
                 Button {
                     withAnimation(.snappy) { isSigningUp.toggle() }
                 } label: {
-                    Text(isSigningUp ? "Already have an account? Sign In" : "Don't have an account? Sign Up")
+                    Text(isSigningUp ? "Sign In instead" : "Sign Up instead")
                         .font(HandFont.meta)
                         .foregroundStyle(AppColors.accentText)
                 }
                 .buttonStyle(.plain)
-                .padding(.bottom, 24)
+
+                SignInWithAppleButton(.signIn) { request in
+                    request.requestedScopes = [.fullName, .email]
+                } onCompletion: { result in
+                    Task { await authService.handleAppleSignIn(result) }
+                }
+                .signInWithAppleButtonStyle(.black)
+                .frame(height: 44)
+                .clipShape(RoundedRectangle(cornerRadius: 14, style: .continuous))
+                .padding(.horizontal, AppLayout.sideMargin)
+                .padding(.top, 8)
+
+                Spacer(minLength: 24)
             }
-            .padding(.top, 12)
         }
     }
 

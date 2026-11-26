@@ -62,7 +62,7 @@ struct GroupListSheet: View {
                         Image("PlusStandalone")
                             .resizable()
                             .scaledToFit()
-                            .frame(width: 16, height: 16)
+                            .frame(width: 22, height: 22)
                             .foregroundStyle(AppColors.accent)
                     }
                     .accessibilityLabel("New list")

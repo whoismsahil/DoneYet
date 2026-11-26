@@ -76,12 +76,9 @@ private struct AppRootView: View {
             .tint(AppColors.accent)
             .preferredColorScheme(appearanceManager.colorScheme)
             .sheet(item: $navigation.editorMode) { mode in
-                ReminderEditorView(mode: mode) {
-                    switch mode {
-                    case .add: toast.show("Reminder added")
-                    case .edit: toast.show("Reminder updated")
-                    }
-                }
+                // Saving dismisses the sheet and the reminder shows up right in the list, which
+                // is confirmation enough — a toast on top of that is noise most apps skip here.
+                ReminderEditorView(mode: mode) {}
                     .presentationBackground(AppColors.pageBackground)
                     .presentationDragIndicator(.visible)
                     .environment(purchaseService)

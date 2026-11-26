@@ -2,8 +2,9 @@ import AppIntents
 import Foundation
 import SwiftData
 
-/// Offers active and paused reminders in "Edit Widget". The stored value is the reminder's ID;
-/// each option is labelled with the reminder's title.
+/// Offers active and paused reminders in "Edit Widget", one section per list so the picker shows
+/// the same structure as the app instead of one long flat list. The stored value is the
+/// reminder's ID; each option is labelled with the reminder's title.
 struct ReminderOptionsProvider: DynamicOptionsProvider {
     func results() async throws -> ItemCollection<String> {
         let context = ModelContext(AppSchema.modelContainer)
@@ -16,12 +17,23 @@ struct ReminderOptionsProvider: DynamicOptionsProvider {
             predicate: #Predicate { !$0.isActive && $0.repeatTypeRaw != never },
             sortBy: [SortDescriptor(\.updatedAt, order: .reverse)]
         ))
-        let pairs = (active + paused).map { ($0.id.uuidString, $0.title) }
-        return ItemCollection {
-            ItemSection(items: pairs.map { id, title in
-                IntentItem(id, title: "\(title)")
-            })
+        let reminders = active + paused
+
+        let groups = try context.fetch(FetchDescriptor<ReminderGroup>(
+            sortBy: [SortDescriptor(\.sortOrder)]
+        ))
+        let ungrouped = reminders.filter { $0.group == nil }
+        var sections: [ItemSection<String>] = []
+        for group in groups {
+            let items = reminders.filter { $0.group?.id == group.id }
+            guard !items.isEmpty else { continue }
+            sections.append(ItemSection("\(group.name)", items: items.map { IntentItem($0.id.uuidString, title: "\($0.title)") }))
         }
+        if !ungrouped.isEmpty {
+            let title: LocalizedStringResource = groups.isEmpty ? "" : "No List"
+            sections.append(ItemSection(title, items: ungrouped.map { IntentItem($0.id.uuidString, title: "\($0.title)") }))
+        }
+        return ItemCollection(sections: sections)
     }
 }
 

@@ -40,12 +40,14 @@ final class HomeViewModel {
         perform { try service.resume(reminder) }
     }
 
-    /// Returns the confirmation message, or nil if nothing was completed.
+    /// Returns a toast message only for a repeating reminder, where it answers something the UI
+    /// doesn't otherwise show (when it comes back) — a one-off completion already gets its own
+    /// checkbox/strikethrough feedback, so it doesn't need a toast on top.
     func complete(_ reminder: Reminder) -> String? {
         var message: String?
         perform {
             guard try service.complete(reminder) else { return }
-            message = reminder.repeats ? reminder.repeatingCompletionToast() : "Done"
+            message = reminder.repeats ? reminder.repeatingCompletionToast() : nil
         }
         return message
     }

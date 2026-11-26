@@ -293,12 +293,18 @@ private struct QuickOptionsRow: View {
 
     private func chip(icon: String?, dot: Color? = nil, text: String, isSet: Bool) -> some View {
         HStack(spacing: 6) {
-            if let dot {
-                Circle().fill(dot).frame(width: 10, height: 10)
-            } else if let icon {
-                Image(systemName: icon)
-                    .font(.system(size: 13, weight: .medium))
+            // Every SF Symbol here (list.bullet, repeat, calendar, clock) has a different glyph
+            // width, so without a fixed frame the gap before the text reads as uneven chip to
+            // chip even though the HStack spacing is the same everywhere.
+            Group {
+                if let dot {
+                    Circle().fill(dot).frame(width: 10, height: 10)
+                } else if let icon {
+                    Image(systemName: icon)
+                        .font(.system(size: 13, weight: .medium))
+                }
             }
+            .frame(width: 14)
             Text(text)
                 .font(HandFont.callout)
                 .lineLimit(1)

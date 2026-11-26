@@ -178,12 +178,12 @@ struct HomeView: View {
             onEdit: { navigation.editorMode = .edit($0) },
             onComplete: reminder.canComplete() ? { complete($0) } : nil,
             onPauseToggle: { reminder in
+                // The row itself re-renders paused/active right away, so a toast here would
+                // just repeat what's already visible.
                 if reminder.isPaused {
                     viewModel.resume(reminder)
-                    toast.show("Resumed")
                 } else {
                     viewModel.pause(reminder)
-                    toast.show("Paused")
                 }
             },
             onDelete: { pendingDelete = $0 }

@@ -167,7 +167,6 @@ struct TodayView: View {
                     onComplete: canComplete ? { _ in complete(row) } : nil,
                     onPauseToggle: { reminder in
                         viewModel.togglePause(reminder)
-                        toast.show(reminder.isPaused ? "Paused" : "Resumed")
                     },
                     onDelete: { pendingDelete = $0 }
                 )

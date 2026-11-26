@@ -103,12 +103,14 @@ final class TodayViewModel {
         return reminder.canComplete()
     }
 
-    /// Returns the confirmation message, or nil if nothing was completed.
+    /// Returns a toast message only for a repeating reminder, where it answers something the UI
+    /// doesn't otherwise show (when it comes back) — a one-off completion already gets its own
+    /// checkbox/strikethrough feedback, so it doesn't need a toast on top.
     func complete(_ reminder: Reminder) -> String? {
         defer { load() }
         do {
             guard try service.complete(reminder) else { return nil }
-            return reminder.repeats ? reminder.repeatingCompletionToast() : "Done"
+            return reminder.repeats ? reminder.repeatingCompletionToast() : nil
         } catch {
             errorMessage = error.localizedDescription
             return nil
