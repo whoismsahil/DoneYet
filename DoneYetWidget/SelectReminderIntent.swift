@@ -37,16 +37,67 @@ struct ReminderOptionsProvider: DynamicOptionsProvider {
     }
 }
 
+/// Offers every list in "Edit Widget", for the widget's "Whole List" mode.
+struct GroupOptionsProvider: DynamicOptionsProvider {
+    func results() async throws -> ItemCollection<String> {
+        let context = ModelContext(AppSchema.modelContainer)
+        let groups = try context.fetch(FetchDescriptor<ReminderGroup>(
+            sortBy: [SortDescriptor(\.sortOrder)]
+        ))
+        return ItemCollection {
+            ItemSection(items: groups.map { IntentItem($0.id.uuidString, title: "\($0.name)") })
+        }
+    }
+}
+
+enum WidgetDisplayMode: String, AppEnum {
+    case reminder
+    case list
+
+    static let typeDisplayRepresentation: TypeDisplayRepresentation = "Show"
+    static let caseDisplayRepresentations: [WidgetDisplayMode: DisplayRepresentation] = [
+        .reminder: "Single Reminder",
+        .list: "Whole List"
+    ]
+}
+
 struct SelectReminderIntent: WidgetConfigurationIntent {
     static let title: LocalizedStringResource = "Select Reminder"
-    static let description = IntentDescription("Choose the reminder this widget shows.")
+    static let description = IntentDescription("Show one reminder, or a whole list with its own checkmarks.")
+
+    @Parameter(title: "Show", default: .reminder)
+    var mode: WidgetDisplayMode
 
     @Parameter(title: "Reminder", optionsProvider: ReminderOptionsProvider())
     var reminderID: String?
+
+    @Parameter(title: "List", optionsProvider: GroupOptionsProvider())
+    var groupID: String?
 
     init() {}
 
     var selectedReminderID: UUID? {
         reminderID.flatMap(UUID.init(uuidString:))
+    }
+
+    var selectedGroupID: UUID? {
+        groupID.flatMap(UUID.init(uuidString:))
+    }
+
+    static var parameterSummary: some ParameterSummary {
+        Switch(\.$mode) {
+            Case(WidgetDisplayMode.reminder) {
+                Summary("Show a reminder") {
+                    \.$mode
+                    \.$reminderID
+                }
+            }
+            DefaultCase {
+                Summary("Show a list") {
+                    \.$mode
+                    \.$groupID
+                }
+            }
+        }
     }
 }

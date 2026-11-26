@@ -26,7 +26,9 @@ struct DoneYetWidgetEntryView: View {
 
     var body: some View {
         Group {
-            if let reminder = displayedReminder {
+            if entry.isListMode {
+                listContent
+            } else if let reminder = displayedReminder {
                 reminderContent(reminder)
             } else {
                 emptyState
@@ -34,11 +36,93 @@ struct DoneYetWidgetEntryView: View {
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
         .overlay(alignment: .bottomTrailing) {
-            doneYetButtonOverlay
+            // A single "DONE YET?" button doesn't make sense once a whole list is shown — each
+            // reminder gets its own checkmark instead.
+            if !entry.isListMode {
+                doneYetButtonOverlay
+            }
         }
         .containerBackground(for: .widget) {
             canvasBackground
         }
+    }
+
+    // MARK: - Whole list
+
+    /// A list's reminders, each with its own checkmark — no "DONE YET?" button, no pet.
+    private var listContent: some View {
+        VStack(alignment: .leading, spacing: 0) {
+            Text(entry.listTitle ?? "List")
+                .font(AppFont.hand(titleSize))
+                .foregroundStyle(canvasForeground)
+                .lineLimit(1)
+                .padding(.bottom, 8)
+
+            if entry.listReminders.isEmpty {
+                Text("Nothing here yet.")
+                    .font(AppFont.hand(nextCaptionSize))
+                    .foregroundStyle(canvasForeground.opacity(0.7))
+            } else {
+                let visible = Array(entry.listReminders.prefix(maxListRows))
+                ForEach(visible) { reminder in
+                    listRow(reminder)
+                }
+                let remaining = entry.listReminders.count - visible.count
+                if remaining > 0 {
+                    Text("+\(remaining) more")
+                        .font(AppFont.hand(nextCaptionSize))
+                        .foregroundStyle(canvasForeground.opacity(0.6))
+                        .padding(.top, 2)
+                }
+            }
+
+            Spacer(minLength: 0)
+        }
+        .padding(WidgetLayout.margin)
+        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+    }
+
+    private func listRow(_ reminder: WidgetReminder) -> some View {
+        let isDone = reminder.status == .completed
+        return Button(intent: CompleteReminderIntent(reminderID: reminder.id.uuidString)) {
+            HStack(spacing: 8) {
+                if isDone {
+                    CompletedCheckmark(foreground: canvasForeground, size: listCheckmarkSize)
+                } else {
+                    Circle()
+                        .strokeBorder(canvasForeground.opacity(0.6), lineWidth: 1.5)
+                        .frame(width: listCheckmarkSize, height: listCheckmarkSize)
+                }
+                Text(reminder.pickerLabel)
+                    .font(AppFont.hand(listRowTitleSize))
+                    .foregroundStyle(canvasForeground.opacity(isDone ? 0.5 : 1))
+                    .strikethrough(isDone, color: canvasForeground.opacity(0.5))
+                    .lineLimit(1)
+            }
+            .padding(.vertical, 4)
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .disabled(isDone)
+        .accessibilityLabel(reminder.pickerLabel)
+        .accessibilityAddTraits(isDone ? [.isSelected] : [])
+    }
+
+    private var maxListRows: Int {
+        switch family {
+        case .systemSmall: 3
+        case .systemMedium: 4
+        case .systemLarge, .systemExtraLarge: 7
+        default: 3
+        }
+    }
+
+    private var listCheckmarkSize: CGFloat {
+        isLargeFamily ? 22 : 18
+    }
+
+    private var listRowTitleSize: CGFloat {
+        isLargeFamily ? 20 : 16
     }
 
     /// The completion control. When the reminder is upcoming the scheduled time sits in this
