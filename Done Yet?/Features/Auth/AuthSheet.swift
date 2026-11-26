@@ -103,6 +103,7 @@ private struct SignInForm: View {
                 Text(isSigningUp ? "Create Account" : "Welcome Back")
                     .font(HandFont.title)
                     .foregroundStyle(AppColors.textPrimary)
+                    .contentTransition(.opacity)
 
                 if authService.needsEmailConfirmation {
                     Text("Check your email to confirm, then sign in.")
@@ -115,6 +116,7 @@ private struct SignInForm: View {
                 VStack(spacing: 12) {
                     if isSigningUp {
                         field("Name", text: $name, contentType: .name)
+                            .transition(.opacity.combined(with: .move(edge: .top)))
                     }
                     field("Email", text: $email, contentType: .emailAddress, keyboard: .emailAddress)
                     field("Password", text: $password, contentType: .password, isSecure: true)
@@ -133,6 +135,7 @@ private struct SignInForm: View {
                 } label: {
                     Text(isSigningUp ? "Sign Up" : "Sign In")
                         .font(HandFont.body)
+                        .contentTransition(.opacity)
                         .frame(maxWidth: .infinity, minHeight: 50)
                 }
                 .buttonStyle(.plain)
@@ -143,11 +146,12 @@ private struct SignInForm: View {
                 .opacity(email.isEmpty || password.isEmpty ? 0.5 : 1)
 
                 Button {
-                    withAnimation(.snappy) { isSigningUp.toggle() }
+                    withAnimation(.easeInOut(duration: 0.28)) { isSigningUp.toggle() }
                 } label: {
                     Text(isSigningUp ? "Sign In instead" : "Sign Up instead")
                         .font(HandFont.meta)
                         .foregroundStyle(AppColors.accentText)
+                        .contentTransition(.opacity)
                 }
                 .buttonStyle(.plain)
 

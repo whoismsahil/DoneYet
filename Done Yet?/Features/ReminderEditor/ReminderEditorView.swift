@@ -51,7 +51,7 @@ struct ReminderEditorView: View {
                     // A row of quick-pick chips (list, repeat, date, time), each opening a small
                     // popover — Todoist's quick-add pattern — instead of a Form full of sections.
                     QuickOptionsRow(viewModel: viewModel)
-                        .listRowInsets(EdgeInsets(top: 8, leading: 0, bottom: 0, trailing: 0))
+                        .listRowInsets(EdgeInsets(top: 8, leading: 0, bottom: 8, trailing: 0))
 
                     if viewModel.title.isEmpty {
                         Text("Add a day or time and it's set for you.")
@@ -401,22 +401,22 @@ private struct DetectedScheduleChip: View {
     let onDismiss: () -> Void
 
     var body: some View {
-        HStack(alignment: .top, spacing: 8) {
+        HStack(alignment: .center, spacing: 8) {
             Image("TabToday")
                 .resizable()
                 .scaledToFit()
                 .frame(width: 16, height: 16)
-                .padding(.top, 3)
                 .accessibilityHidden(true)
             Text(parts.joined(separator: " · "))
                 .font(HandFont.callout)
                 .lineLimit(2)
             Spacer(minLength: 0)
+            // Was a 44x44 tap target, which — inline in this HStack rather than overlaid — forced
+            // the whole chip to that height even though the text is a single compact line.
             Button(action: onDismiss) {
                 Image(systemName: "xmark")
                     .font(.caption.weight(.bold))
-                    .frame(width: 44, height: 44, alignment: .top)
-                    .padding(.top, 3)
+                    .frame(width: 24, height: 24)
                     .contentShape(Rectangle())
             }
             .buttonStyle(.plain)
