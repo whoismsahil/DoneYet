@@ -7,8 +7,8 @@
 	objects = {
 
 /* Begin PBXBuildFile section */
-		EC795BED302F257F00358028 /* DoneYetWidgetExtension.appex in Embed Foundation Extensions */ = {isa = PBXBuildFile; fileRef = EC795BE1302F257F00358028 /* DoneYetWidgetExtension.appex */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
 		2CAEADA1C8AED5DE2DA20B44 /* Supabase in Frameworks */ = {isa = PBXBuildFile; productRef = C446B317E4BBB6E045D76575 /* Supabase */; };
+		EC795BED302F257F00358028 /* DoneYetWidgetExtension.appex in Embed Foundation Extensions */ = {isa = PBXBuildFile; fileRef = EC795BE1302F257F00358028 /* DoneYetWidgetExtension.appex */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
 /* End PBXBuildFile section */
 
 /* Begin PBXContainerItemProxy section */
@@ -623,25 +623,6 @@
 		};
 /* End XCBuildConfiguration section */
 
-/* Begin XCRemoteSwiftPackageReference section */
-		6087DC3182B3EF6BCAB49665 /* XCRemoteSwiftPackageReference "supabase-swift" */ = {
-			isa = XCRemoteSwiftPackageReference;
-			repositoryURL = "https://github.com/supabase/supabase-swift";
-			requirement = {
-				kind = upToNextMajorVersion;
-				minimumVersion = 2.0.0;
-			};
-		};
-/* End XCRemoteSwiftPackageReference section */
-
-/* Begin XCSwiftPackageProductDependency section */
-		C446B317E4BBB6E045D76575 /* Supabase */ = {
-			isa = XCSwiftPackageProductDependency;
-			package = 6087DC3182B3EF6BCAB49665 /* XCRemoteSwiftPackageReference "supabase-swift" */;
-			productName = Supabase;
-		};
-/* End XCSwiftPackageProductDependency section */
-
 /* Begin XCConfigurationList section */
 		EC795BC0302F257E00358028 /* Build configuration list for PBXProject "Done Yet?" */ = {
 			isa = XCConfigurationList;
@@ -680,6 +661,25 @@
 			defaultConfigurationName = Release;
 		};
 /* End XCConfigurationList section */
+
+/* Begin XCRemoteSwiftPackageReference section */
+		6087DC3182B3EF6BCAB49665 /* XCRemoteSwiftPackageReference "supabase-swift" */ = {
+			isa = XCRemoteSwiftPackageReference;
+			repositoryURL = "https://github.com/supabase/supabase-swift";
+			requirement = {
+				kind = upToNextMajorVersion;
+				minimumVersion = 2.0.0;
+			};
+		};
+/* End XCRemoteSwiftPackageReference section */
+
+/* Begin XCSwiftPackageProductDependency section */
+		C446B317E4BBB6E045D76575 /* Supabase */ = {
+			isa = XCSwiftPackageProductDependency;
+			package = 6087DC3182B3EF6BCAB49665 /* XCRemoteSwiftPackageReference "supabase-swift" */;
+			productName = Supabase;
+		};
+/* End XCSwiftPackageProductDependency section */
 	};
 	rootObject = EC795BBD302F257E00358028 /* Project object */;
 }
