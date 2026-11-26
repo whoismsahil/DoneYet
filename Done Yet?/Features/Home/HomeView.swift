@@ -83,18 +83,19 @@ struct HomeView: View {
         let reminders: [Reminder]
     }
 
-    /// Reminders split into their lists, in list order, with an "Other" section for anything
-    /// unassigned. Only computed once at least one list exists — otherwise the view stays flat,
-    /// same as before this feature existed.
+    /// Reminders split into their lists, in list order, with a "Done Yet?" section up front for
+    /// anything unassigned. Only computed once at least one list exists — otherwise the view
+    /// stays flat, same as before this feature existed.
     private func sections(in matches: [Reminder]) -> [GroupSection] {
-        var result = viewModel.groups.compactMap { group -> GroupSection? in
+        var result: [GroupSection] = []
+        let ungrouped = matches.filter { $0.group == nil }
+        if !ungrouped.isEmpty {
+            result.append(GroupSection(id: nil, title: "Done Yet?", colorHex: nil, reminders: ungrouped))
+        }
+        result += viewModel.groups.compactMap { group -> GroupSection? in
             let items = matches.filter { $0.group?.id == group.id }
             guard !items.isEmpty else { return nil }
             return GroupSection(id: group.id, title: group.name, colorHex: group.colorHex, reminders: items)
-        }
-        let ungrouped = matches.filter { $0.group == nil }
-        if !ungrouped.isEmpty {
-            result.append(GroupSection(id: nil, title: "Other", colorHex: nil, reminders: ungrouped))
         }
         return result
     }
@@ -116,13 +117,16 @@ struct HomeView: View {
                     reminderRow(reminder)
                 }
             } else {
+                // Plain rows, not a real `Section` — a `List` section header pins to the top
+                // while its rows scroll underneath it, which read as a stray floating bar; this
+                // way the header scrolls away with its own reminders like everything else.
                 ForEach(sections(in: matches)) { section in
-                    Section {
-                        ForEach(section.reminders, id: \.id) { reminder in
-                            reminderRow(reminder)
-                        }
-                    } header: {
-                        sectionHeader(section)
+                    sectionHeader(section)
+                        .listRowBackground(Color.clear)
+                        .listRowSeparator(.hidden)
+                        .listRowInsets(EdgeInsets(top: 0, leading: AppLayout.sideMargin, bottom: 0, trailing: AppLayout.sideMargin))
+                    ForEach(section.reminders, id: \.id) { reminder in
+                        reminderRow(reminder)
                     }
                 }
             }
