@@ -190,6 +190,14 @@ struct ReminderService {
         try commit(updatingNotificationsFor: [])
     }
 
+    /// History only ever shows the last 24 hours — called at launch and whenever History loads,
+    /// so it stays current even if the person hasn't opened the tab in a while.
+    func purgeExpiredHistory(olderThan interval: TimeInterval = 86_400, now: Date = .now) throws {
+        let cutoff = now.addingTimeInterval(-interval)
+        try context.delete(model: CompletionRecord.self, where: #Predicate { $0.completedAt < cutoff })
+        try commit(updatingNotificationsFor: [])
+    }
+
     // MARK: - Groups
 
     @discardableResult

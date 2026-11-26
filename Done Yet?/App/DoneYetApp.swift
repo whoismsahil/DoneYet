@@ -113,8 +113,9 @@ private struct AppRootView: View {
             .onChange(of: scenePhase, initial: true) { _, newPhase in
                 guard newPhase == .active else { return }
                 // Catch up on time passing while the app was closed (missed occurrences,
-                // permission changes in Settings).
+                // permission changes in Settings, History entries past their 24-hour window).
                 ReminderService().refreshNotifications()
+                try? ReminderService().purgeExpiredHistory()
                 Task { await notificationService.refreshAuthorizationStatus() }
             }
     }

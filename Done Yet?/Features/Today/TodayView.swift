@@ -147,7 +147,10 @@ struct TodayView: View {
 
             if allEntries.isEmpty && navigation.todayMode == .calendar {
                 NoMatchesRow(text: showsWholeMonth ? "Nothing this month." : "Nothing on this day.")
-            } else if shown.isEmpty {
+            } else if !searchText.isEmpty && shown.isEmpty {
+                // Only when a search actually turned up nothing — `shown` is also empty whenever
+                // the day itself has no reminders, which isn't a search miss (the list-mode
+                // overlay below already covers that with its own, less confusing message).
                 NoMatchesRow(text: "Nothing matches “\(searchText)”.")
             }
 

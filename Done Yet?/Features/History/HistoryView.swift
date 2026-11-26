@@ -60,6 +60,17 @@ struct HistoryView: View {
                                     .padding(.leading, 8)
                             }
                         }
+
+                        if !visibleSections.isEmpty {
+                            Text("History is cleared automatically after 24 hours.")
+                                .font(HandFont.meta)
+                                .foregroundStyle(AppColors.textSecondary)
+                                .multilineTextAlignment(.center)
+                                .frame(maxWidth: .infinity)
+                                .padding(.top, 24)
+                                .listRowBackground(Color.clear)
+                                .listRowSeparator(.hidden)
+                        }
                     }
                     .listStyle(.plain)
                     .contentMargins(.top, 0, for: .scrollContent)

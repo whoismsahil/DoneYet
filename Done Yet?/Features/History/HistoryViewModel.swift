@@ -31,6 +31,7 @@ final class HistoryViewModel {
     func load() {
         service = ReminderService()
         do {
+            try service.purgeExpiredHistory()
             sections = makeSections(from: try service.completionRecords())
             errorMessage = nil
         } catch {
