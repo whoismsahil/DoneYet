@@ -22,57 +22,6 @@ struct SettingsView: View {
                 ScrollView {
                     VStack(alignment: .leading, spacing: 0) {
 
-                        SettingsHeader(title: "Account")
-                        SettingsCard {
-                            if authService.isSignedIn {
-                                HStack(spacing: 12) {
-                                    Text("Account")
-                                        .foregroundStyle(AppColors.textPrimary)
-                                    Spacer()
-                                    NotionValueLabel(text: authService.displayName ?? "Signed in")
-                                }
-                                .settingsRow()
-
-                                SettingsInnerDivider()
-
-                                Button {
-                                    Task { await authService.signOut() }
-                                } label: {
-                                    Text("Sign Out")
-                                        .foregroundStyle(AppColors.textPrimary)
-                                        .settingsRow()
-                                }
-                                .buttonStyle(.plain)
-
-                                SettingsInnerDivider()
-
-                                Button {
-                                    showingDeleteConfirmation = true
-                                } label: {
-                                    Text("Delete Account")
-                                        .foregroundStyle(.red)
-                                        .settingsRow()
-                                }
-                                .buttonStyle(.plain)
-                            } else {
-                                Button {
-                                    navigation.sheet = .auth
-                                } label: {
-                                    HStack(spacing: 12) {
-                                        Text("Account")
-                                            .foregroundStyle(AppColors.textPrimary)
-                                        Spacer()
-                                        NotionValueLabel(text: "Sign in")
-                                        Image(systemName: "chevron.right")
-                                            .font(HandFont.caption)
-                                            .foregroundStyle(AppColors.textSecondary.opacity(0.6))
-                                    }
-                                    .settingsRow()
-                                }
-                                .buttonStyle(.plain)
-                            }
-                        }
-
                         SettingsHeader(title: "Preferences")
                         SettingsCard {
                             HStack(spacing: 12) {
@@ -223,6 +172,7 @@ struct SettingsView: View {
                             .settingsRow()
                         }
 
+                        SettingsHeader(title: "Account")
                         SettingsCard {
                             Button {
                                 navigation.sheet = .paywall
@@ -239,6 +189,56 @@ struct SettingsView: View {
                                 .settingsRow()
                             }
                             .buttonStyle(.plain)
+
+                            SettingsInnerDivider()
+
+                            if authService.isSignedIn {
+                                HStack(spacing: 12) {
+                                    Text("Account")
+                                        .foregroundStyle(AppColors.textPrimary)
+                                    Spacer()
+                                    NotionValueLabel(text: authService.displayName ?? "Signed in")
+                                }
+                                .settingsRow()
+
+                                SettingsInnerDivider()
+
+                                Button {
+                                    Task { await authService.signOut() }
+                                } label: {
+                                    Text("Sign Out")
+                                        .foregroundStyle(AppColors.textPrimary)
+                                        .settingsRow()
+                                }
+                                .buttonStyle(.plain)
+
+                                SettingsInnerDivider()
+
+                                Button {
+                                    showingDeleteConfirmation = true
+                                } label: {
+                                    Text("Delete Account")
+                                        .foregroundStyle(.red)
+                                        .settingsRow()
+                                }
+                                .buttonStyle(.plain)
+                            } else {
+                                Button {
+                                    navigation.sheet = .auth
+                                } label: {
+                                    HStack(spacing: 12) {
+                                        Text("Account")
+                                            .foregroundStyle(AppColors.textPrimary)
+                                        Spacer()
+                                        NotionValueLabel(text: "Sign in")
+                                        Image(systemName: "chevron.right")
+                                            .font(HandFont.caption)
+                                            .foregroundStyle(AppColors.textSecondary.opacity(0.6))
+                                    }
+                                    .settingsRow()
+                                }
+                                .buttonStyle(.plain)
+                            }
                         }
                     }
                     .padding(.horizontal, AppLayout.sideMargin)

@@ -6,10 +6,13 @@ struct DoneYetWidgetEntry: TimelineEntry {
     let date: Date
     let reminder: WidgetReminder?
     /// When true, the widget shows `listTitle`/`listReminders` instead — a whole list, each
-    /// reminder with its own checkmark, no single "DONE YET?" button and no pet.
+    /// reminder with its own checkmark, no single "DONE YET?" button and no pet, unless every
+    /// reminder in it is done (`isListComplete`), in which case it shows like a finished single
+    /// reminder instead: the list's name struck through, with the pet.
     let isListMode: Bool
     let listTitle: String?
     let listReminders: [WidgetReminder]
+    let isListComplete: Bool
     /// Colours come from the app's accent.
     let accent: AccentOption
     let pet: WidgetPet
@@ -72,6 +75,7 @@ struct DoneYetWidgetProvider: AppIntentTimelineProvider {
         let reminder: Reminder?
         let listTitle: String?
         let listReminders: [Reminder]
+        let isListComplete: Bool
     }
 
     @MainActor
@@ -81,38 +85,39 @@ struct DoneYetWidgetProvider: AppIntentTimelineProvider {
                 isListMode: false,
                 reminder: loadReminder(configuration),
                 listTitle: nil,
-                listReminders: []
+                listReminders: [],
+                isListComplete: false
             )
         }
 
         guard let groupID = configuration.selectedGroupID else {
             Self.logger.info("No list configured")
-            return LoadedConfiguration(isListMode: true, reminder: nil, listTitle: nil, listReminders: [])
+            return LoadedConfiguration(isListMode: true, reminder: nil, listTitle: nil, listReminders: [], isListComplete: false)
         }
         do {
             let service = ReminderService()
             guard let group = try service.group(id: groupID) else {
                 Self.logger.error("Configured list \(groupID) not found")
-                return LoadedConfiguration(isListMode: true, reminder: nil, listTitle: nil, listReminders: [])
+                return LoadedConfiguration(isListMode: true, reminder: nil, listTitle: nil, listReminders: [], isListComplete: false)
             }
             let pending = (try service.activeReminders() + service.pausedReminders())
                 .filter { $0.group?.id == groupID }
             // A completed one-off reminder goes inactive for good (see `ReminderService.complete`),
-            // so without this it would vanish from the list the moment it's checked instead of
-            // staying put with a strikethrough — which is what made completing one feel like it
-            // was just disappearing rather than being crossed off. Keeping ones completed today
-            // means the list still reads "every item here, some done" right up until it resets
-            // the next day, the same as the rest of the app treats "today".
-            let completedToday = try service.completedTodayOneOffReminders(groupID: groupID)
+            // so it's never part of `pending` above and the list never shows it — only used here
+            // to tell "every reminder in this list is done" apart from "this list has nothing in
+            // it", so the widget can switch to the finished-list layout in the first case and
+            // "Nothing here yet." in the second.
+            let completedToday = pending.isEmpty ? try service.completedTodayOneOffReminders(groupID: groupID) : []
             return LoadedConfiguration(
                 isListMode: true,
                 reminder: nil,
                 listTitle: group.name,
-                listReminders: pending + completedToday
+                listReminders: pending,
+                isListComplete: pending.isEmpty && !completedToday.isEmpty
             )
         } catch {
             Self.logger.error("Could not load list \(groupID): \(error)")
-            return LoadedConfiguration(isListMode: true, reminder: nil, listTitle: nil, listReminders: [])
+            return LoadedConfiguration(isListMode: true, reminder: nil, listTitle: nil, listReminders: [], isListComplete: false)
         }
     }
 
@@ -142,6 +147,7 @@ struct DoneYetWidgetProvider: AppIntentTimelineProvider {
             isListMode: loaded.isListMode,
             listTitle: loaded.listTitle,
             listReminders: loaded.listReminders.map { WidgetReminder(reminder: $0, at: date) },
+            isListComplete: loaded.isListComplete,
             accent: .current,
             pet: WidgetPetStore.current,
             isPetPopped: isPetPopped
@@ -161,6 +167,7 @@ struct DoneYetWidgetProvider: AppIntentTimelineProvider {
             isListMode: false,
             listTitle: nil,
             listReminders: [],
+            isListComplete: false,
             accent: .tangerine,
             pet: .cat,
             isPetPopped: false

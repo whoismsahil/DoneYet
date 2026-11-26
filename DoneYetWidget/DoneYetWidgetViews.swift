@@ -26,7 +26,9 @@ struct DoneYetWidgetEntryView: View {
 
     var body: some View {
         Group {
-            if entry.isListMode {
+            if entry.isListMode, entry.isListComplete {
+                listCompleteContent
+            } else if entry.isListMode {
                 listContent
             } else if let reminder = displayedReminder {
                 reminderContent(reminder)
@@ -42,11 +44,6 @@ struct DoneYetWidgetEntryView: View {
                 doneYetButtonOverlay
             }
         }
-        .overlay(alignment: .topTrailing) {
-            if entry.isListMode, isListComplete {
-                petOverlay(isPopped: entry.isPetPopped)
-            }
-        }
         .containerBackground(for: .widget) {
             canvasBackground
         }
@@ -54,14 +51,25 @@ struct DoneYetWidgetEntryView: View {
 
     // MARK: - Whole list
 
-    /// Every reminder in the list is checked off — same payoff as a finished single reminder.
-    private var isListComplete: Bool {
-        !entry.listReminders.isEmpty && entry.listReminders.allSatisfy { $0.status == .completed }
+    /// Every reminder in the list is checked off — shown exactly like a finished single
+    /// reminder: the list's own name struck through, with the pet.
+    private var listCompleteContent: some View {
+        widgetCanvas(
+            title: entry.listTitle ?? "List",
+            buttonText: "",
+            isCompleted: true,
+            reminderID: nil,
+            nextOccurrence: nil,
+            repeatType: .never,
+            hasScheduledDate: false,
+            showsUpcomingSchedule: false,
+            isPetPopped: entry.isPetPopped
+        )
     }
 
-    /// A list's reminders, each with its own checkmark — no "DONE YET?" button. The pet only
-    /// shows once every reminder in it is checked off (see `isListComplete`/`petOverlay`), same
-    /// as the single-reminder layout.
+    /// A list's reminders, each with its own checkmark — no "DONE YET?" button, no completed
+    /// rows (those drop out of `entry.listReminders` entirely; see `DoneYetWidgetProvider`), and
+    /// no pet, since that only shows once the whole list is done (`listCompleteContent`).
     private var listContent: some View {
         VStack(alignment: .leading, spacing: 0) {
             Text(entry.listTitle ?? "List")
