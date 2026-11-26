@@ -42,6 +42,11 @@ struct DoneYetWidgetEntryView: View {
                 doneYetButtonOverlay
             }
         }
+        .overlay(alignment: .topTrailing) {
+            if entry.isListMode, isListComplete {
+                petOverlay(isPopped: entry.isPetPopped)
+            }
+        }
         .containerBackground(for: .widget) {
             canvasBackground
         }
@@ -49,7 +54,14 @@ struct DoneYetWidgetEntryView: View {
 
     // MARK: - Whole list
 
-    /// A list's reminders, each with its own checkmark — no "DONE YET?" button, no pet.
+    /// Every reminder in the list is checked off — same payoff as a finished single reminder.
+    private var isListComplete: Bool {
+        !entry.listReminders.isEmpty && entry.listReminders.allSatisfy { $0.status == .completed }
+    }
+
+    /// A list's reminders, each with its own checkmark — no "DONE YET?" button. The pet only
+    /// shows once every reminder in it is checked off (see `isListComplete`/`petOverlay`), same
+    /// as the single-reminder layout.
     private var listContent: some View {
         VStack(alignment: .leading, spacing: 0) {
             Text(entry.listTitle ?? "List")
@@ -66,6 +78,7 @@ struct DoneYetWidgetEntryView: View {
                 let visible = Array(entry.listReminders.prefix(maxListRows))
                 ForEach(visible) { reminder in
                     listRow(reminder)
+                        .transition(.opacity.combined(with: .scale(scale: 0.85, anchor: .leading)))
                 }
                 let remaining = entry.listReminders.count - visible.count
                 if remaining > 0 {
@@ -80,6 +93,12 @@ struct DoneYetWidgetEntryView: View {
         }
         .padding(WidgetLayout.margin)
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+        // A completed one-off reminder drops out of the list entirely on the next timeline entry
+        // (see `DoneYetWidgetProvider`), so without this the row would just snap out of existence
+        // and the rest would instantly jump up to fill the gap. Keying the animation on the
+        // entry's date — which changes on every reload, including the one a tap triggers — makes
+        // WidgetKit animate that diff: the tapped row fades/shrinks out and the rest slide up.
+        .animation(.easeInOut(duration: 0.35), value: entry.date)
     }
 
     private func listRow(_ reminder: WidgetReminder) -> some View {
@@ -258,17 +277,21 @@ struct DoneYetWidgetEntryView: View {
         }
         .overlay(alignment: .topTrailing) {
             if isCompleted {
-                Button(intent: PokeWidgetPetIntent()) {
-                    WidgetPetSprite(pet: pet, color: canvasForeground, height: petHeight)
-                        .scaleEffect(isPetPopped ? WidgetPetPop.scale : 1, anchor: .bottom)
-                        .animation(.spring(duration: 0.2, bounce: 0.6), value: isPetPopped)
-                }
-                .buttonStyle(.plain)
-                .padding(.top, petTop)
-                .padding(.trailing, petTrailing)
-                .accessibilityLabel("\(pet.title). Tap to play.")
+                petOverlay(isPopped: isPetPopped)
             }
         }
+    }
+
+    private func petOverlay(isPopped: Bool) -> some View {
+        Button(intent: PokeWidgetPetIntent()) {
+            WidgetPetSprite(pet: pet, color: canvasForeground, height: petHeight)
+                .scaleEffect(isPopped ? WidgetPetPop.scale : 1, anchor: .bottom)
+                .animation(.spring(duration: 0.2, bounce: 0.6), value: isPopped)
+        }
+        .buttonStyle(.plain)
+        .padding(.top, petTop)
+        .padding(.trailing, petTrailing)
+        .accessibilityLabel("\(pet.title). Tap to play.")
     }
 
     private func actionLabel(for buttonText: String) -> some View {

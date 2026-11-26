@@ -11,6 +11,7 @@ struct SettingsView: View {
     @Environment(AuthService.self) private var authService
     /// The icon the system is showing. Re-read whenever a sheet closes, since the icon sheet can change it.
     @State private var appIcon = AppIconManager.resolvedCurrent()
+    @State private var showingDeleteConfirmation = false
     @AppStorage(AccentOption.storageKey, store: AccentOption.store) private var accent = AccentOption.tangerine.rawValue
 
     var body: some View {
@@ -23,21 +24,53 @@ struct SettingsView: View {
 
                         SettingsHeader(title: "Account")
                         SettingsCard {
-                            Button {
-                                navigation.sheet = .auth
-                            } label: {
+                            if authService.isSignedIn {
                                 HStack(spacing: 12) {
                                     Text("Account")
                                         .foregroundStyle(AppColors.textPrimary)
                                     Spacer()
-                                    NotionValueLabel(text: authService.displayName ?? "Sign in")
-                                    Image(systemName: "chevron.right")
-                                        .font(HandFont.caption)
-                                        .foregroundStyle(AppColors.textSecondary.opacity(0.6))
+                                    NotionValueLabel(text: authService.displayName ?? "Signed in")
                                 }
                                 .settingsRow()
+
+                                SettingsInnerDivider()
+
+                                Button {
+                                    Task { await authService.signOut() }
+                                } label: {
+                                    Text("Sign Out")
+                                        .foregroundStyle(AppColors.textPrimary)
+                                        .settingsRow()
+                                }
+                                .buttonStyle(.plain)
+
+                                SettingsInnerDivider()
+
+                                Button {
+                                    showingDeleteConfirmation = true
+                                } label: {
+                                    Text("Delete Account")
+                                        .foregroundStyle(.red)
+                                        .settingsRow()
+                                }
+                                .buttonStyle(.plain)
+                            } else {
+                                Button {
+                                    navigation.sheet = .auth
+                                } label: {
+                                    HStack(spacing: 12) {
+                                        Text("Account")
+                                            .foregroundStyle(AppColors.textPrimary)
+                                        Spacer()
+                                        NotionValueLabel(text: "Sign in")
+                                        Image(systemName: "chevron.right")
+                                            .font(HandFont.caption)
+                                            .foregroundStyle(AppColors.textSecondary.opacity(0.6))
+                                    }
+                                    .settingsRow()
+                                }
+                                .buttonStyle(.plain)
                             }
-                            .buttonStyle(.plain)
                         }
 
                         SettingsHeader(title: "Preferences")
@@ -219,6 +252,28 @@ struct SettingsView: View {
             .tint(AppColors.accent)
             .onChange(of: navigation.sheet == nil) { _, closed in
                 if closed { appIcon = AppIconManager.resolvedCurrent() }
+            }
+            .alert(
+                "Something went wrong",
+                isPresented: Binding(
+                    get: { authService.errorMessage != nil },
+                    set: { if !$0 { authService.clearError() } }
+                )
+            ) {
+                Button("OK", role: .cancel) {}
+            } message: {
+                Text(authService.errorMessage ?? "")
+            }
+            .alert(
+                "Delete your account?",
+                isPresented: $showingDeleteConfirmation
+            ) {
+                Button("Cancel", role: .cancel) {}
+                Button("Delete", role: .destructive) {
+                    Task { await authService.deleteAccount() }
+                }
+            } message: {
+                Text("This permanently deletes your account. It can't be undone. Your reminders stay on this device either way — this only removes the signed-in account and sync.")
             }
         }
     }

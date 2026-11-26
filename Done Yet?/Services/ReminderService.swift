@@ -47,6 +47,27 @@ struct ReminderService {
         ))
     }
 
+    /// One-off reminders in a list that were completed today. Once a one-off reminder is done it
+    /// goes inactive for good (see `complete(_:)`), so `activeReminders`/`pausedReminders` alone
+    /// would drop it immediately — this is what lets a grouped-list view (the widget's "Whole
+    /// List" mode) keep showing it, checked off, for the rest of the day instead of it just
+    /// disappearing.
+    func completedTodayOneOffReminders(
+        groupID: UUID,
+        now: Date = .now,
+        calendar: Calendar = .current
+    ) throws -> [Reminder] {
+        let startOfToday = calendar.startOfDay(for: now)
+        let never = RepeatType.never.rawValue
+        let candidates = try context.fetch(FetchDescriptor<Reminder>(
+            predicate: #Predicate { reminder in
+                !reminder.isActive && reminder.repeatTypeRaw == never && reminder.group?.id == groupID
+            },
+            sortBy: [SortDescriptor(\.lastCompletedAt, order: .reverse)]
+        ))
+        return candidates.filter { ($0.lastCompletedAt ?? .distantPast) >= startOfToday }
+    }
+
     func reminder(id: UUID) throws -> Reminder? {
         var descriptor = FetchDescriptor<Reminder>(predicate: #Predicate { $0.id == id })
         descriptor.fetchLimit = 1

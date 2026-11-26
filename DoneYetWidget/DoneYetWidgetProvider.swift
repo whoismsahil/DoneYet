@@ -42,11 +42,10 @@ struct DoneYetWidgetProvider: AppIntentTimelineProvider {
                 to: calendar.startOfDay(for: now)
             ) ?? now.addingTimeInterval(86_400)
 
-            // A fresh tap pops the pet right away, in this first entry. Only relevant in single
-            // reminder mode — a list shows no pet.
-            let petSettles = loaded.isListMode
-                ? nil
-                : WidgetPetPop.settleDate(now: now, tappedAt: WidgetPetStore.popStartedAt)
+            // A fresh tap pops the pet right away, in this first entry — in list mode the pet
+            // only actually shows once every reminder in it is done, but the pop still needs to
+            // be timed off whichever tap triggered this reload.
+            let petSettles = WidgetPetPop.settleDate(now: now, tappedAt: WidgetPetStore.popStartedAt)
 
             // Re-render when the pet settles, when a shown reminder becomes due, and at midnight
             // (day labels like "Today" change). Reload the timeline after the last entry.
@@ -96,9 +95,21 @@ struct DoneYetWidgetProvider: AppIntentTimelineProvider {
                 Self.logger.error("Configured list \(groupID) not found")
                 return LoadedConfiguration(isListMode: true, reminder: nil, listTitle: nil, listReminders: [])
             }
-            let reminders = (try service.activeReminders() + service.pausedReminders())
+            let pending = (try service.activeReminders() + service.pausedReminders())
                 .filter { $0.group?.id == groupID }
-            return LoadedConfiguration(isListMode: true, reminder: nil, listTitle: group.name, listReminders: reminders)
+            // A completed one-off reminder goes inactive for good (see `ReminderService.complete`),
+            // so without this it would vanish from the list the moment it's checked instead of
+            // staying put with a strikethrough — which is what made completing one feel like it
+            // was just disappearing rather than being crossed off. Keeping ones completed today
+            // means the list still reads "every item here, some done" right up until it resets
+            // the next day, the same as the rest of the app treats "today".
+            let completedToday = try service.completedTodayOneOffReminders(groupID: groupID)
+            return LoadedConfiguration(
+                isListMode: true,
+                reminder: nil,
+                listTitle: group.name,
+                listReminders: pending + completedToday
+            )
         } catch {
             Self.logger.error("Could not load list \(groupID): \(error)")
             return LoadedConfiguration(isListMode: true, reminder: nil, listTitle: nil, listReminders: [])

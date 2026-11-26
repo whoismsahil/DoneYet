@@ -2,102 +2,41 @@ import AuthenticationServices
 import SwiftUI
 
 /// Sign-in is entirely optional — the app works fully offline without it. Signing in only turns
-/// on syncing reminders across devices. Shows the sign-in/sign-up form when signed out, or the
-/// account's name with a sign-out option once signed in.
+/// on syncing reminders across devices. Signing out and deleting the account live as their own
+/// rows directly in Settings instead, so this sheet only ever shows the sign-in/sign-up form —
+/// it dismisses itself if somehow opened while already signed in.
 struct AuthSheet: View {
     @Environment(\.dismiss) private var dismiss
     @Environment(AuthService.self) private var authService
-    @State private var showingDeleteConfirmation = false
 
     var body: some View {
         NavigationStack {
-            Group {
-                if authService.isSignedIn {
-                    signedInView
-                } else {
-                    signedOutView
+            SignInForm()
+                .background(AppColors.pageBackground)
+                .navigationTitle("Sign In")
+                .navigationBarTitleDisplayMode(.inline)
+                .toolbar {
+                    ToolbarItem(placement: .confirmationAction) {
+                        ConfirmToolbarButton { dismiss() }
+                    }
                 }
-            }
-            .background(AppColors.pageBackground)
-            .navigationTitle(authService.isSignedIn ? "Account" : "Sign In")
-            .navigationBarTitleDisplayMode(.inline)
-            .toolbar {
-                ToolbarItem(placement: .confirmationAction) {
-                    ConfirmToolbarButton { dismiss() }
+                .alert(
+                    "Something went wrong",
+                    isPresented: Binding(
+                        get: { authService.errorMessage != nil },
+                        set: { if !$0 { authService.clearError() } }
+                    )
+                ) {
+                    Button("OK", role: .cancel) {}
+                } message: {
+                    Text(authService.errorMessage ?? "")
                 }
-            }
-            .alert(
-                "Something went wrong",
-                isPresented: Binding(
-                    get: { authService.errorMessage != nil },
-                    set: { if !$0 { authService.clearError() } }
-                )
-            ) {
-                Button("OK", role: .cancel) {}
-            } message: {
-                Text(authService.errorMessage ?? "")
-            }
-            .alert(
-                "Delete your account?",
-                isPresented: $showingDeleteConfirmation
-            ) {
-                Button("Cancel", role: .cancel) {}
-                Button("Delete", role: .destructive) {
-                    Task { await authService.deleteAccount() }
-                }
-            } message: {
-                Text("This permanently deletes your account. It can't be undone. Your reminders stay on this device either way — this only removes the signed-in account and sync.")
-            }
         }
         .tint(AppColors.accent)
         .presentationDragIndicator(.visible)
-    }
-
-    private var signedInView: some View {
-        VStack(spacing: 24) {
-            Spacer(minLength: 0)
-            VStack(spacing: 8) {
-                Image(systemName: "person.crop.circle.fill")
-                    .font(.system(size: 56))
-                    .foregroundStyle(AppColors.accent)
-                Text(authService.displayName ?? "Signed in")
-                    .font(HandFont.title)
-                    .foregroundStyle(AppColors.textPrimary)
-                Text("Syncing across devices")
-                    .font(HandFont.meta)
-                    .foregroundStyle(AppColors.textSecondary)
-            }
-            .padding(.horizontal, AppLayout.sideMargin)
-            Spacer(minLength: 0)
-            VStack(spacing: 12) {
-                Button(role: .destructive) {
-                    Task { await authService.signOut() }
-                } label: {
-                    Text("Sign Out")
-                        .font(HandFont.body)
-                        .frame(maxWidth: .infinity, minHeight: 50)
-                }
-                .buttonStyle(.plain)
-                .foregroundStyle(.red)
-                .background(AppColors.cardBackground, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
-
-                Button {
-                    showingDeleteConfirmation = true
-                } label: {
-                    Text("Delete Account")
-                        .font(HandFont.meta)
-                        .foregroundStyle(AppColors.textSecondary)
-                        .frame(maxWidth: .infinity, minHeight: 36)
-                }
-                .buttonStyle(.plain)
-            }
-            .padding(.horizontal, AppLayout.sideMargin)
-            .padding(.bottom, 24)
+        .onChange(of: authService.isSignedIn, initial: true) { _, isSignedIn in
+            if isSignedIn { dismiss() }
         }
-    }
-
-    private var signedOutView: some View {
-        SignInForm()
     }
 }
 
