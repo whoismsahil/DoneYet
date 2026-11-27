@@ -200,10 +200,22 @@ private struct Scan {
         working = text
     }
 
+    /// Every pattern here is a fixed string literal from one of the `read...` methods, so there
+    /// are only ever a few dozen distinct patterns — compiling each once and reusing it avoids
+    /// re-parsing the same regex on every keystroke while typing a title.
+    private static var compiledPatterns: [String: NSRegularExpression] = [:]
+
     /// Finds the first match of `pattern`, blanks it out, and returns its capture groups
     /// (empty strings for groups that didn't take part).
     mutating func take(_ pattern: String) -> [String]? {
-        guard let regex = try? NSRegularExpression(pattern: pattern, options: [.caseInsensitive]) else { return nil }
+        let regex: NSRegularExpression
+        if let cached = Scan.compiledPatterns[pattern] {
+            regex = cached
+        } else {
+            guard let compiled = try? NSRegularExpression(pattern: pattern, options: [.caseInsensitive]) else { return nil }
+            Scan.compiledPatterns[pattern] = compiled
+            regex = compiled
+        }
         let ns = working as NSString
         guard let result = regex.firstMatch(in: working, range: NSRange(location: 0, length: ns.length)) else { return nil }
 

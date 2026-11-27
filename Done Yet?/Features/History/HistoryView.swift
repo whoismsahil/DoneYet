@@ -103,7 +103,15 @@ struct HistoryView: View {
                 viewModel.load()
             }
             .onReceive(NotificationCenter.default.publisher(for: ReminderChangeNotifier.localName)) { _ in
+                // Every tab's view is kept alive by the TabView, so without this check a single
+                // completion anywhere reloaded all four tabs' data at once, regardless of which
+                // one was actually visible — a real contributor to on-device lag. Tabs catch up
+                // via the selectedTab change below instead of reloading while off-screen.
+                guard navigation.selectedTab == .history else { return }
                 viewModel.load()
+            }
+            .onChange(of: navigation.selectedTab) { _, newTab in
+                if newTab == .history { viewModel.load() }
             }
             .alert(
                 "Something went wrong",

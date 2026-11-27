@@ -55,7 +55,15 @@ struct HomeView: View {
                 reloadReminders()
             }
             .onReceive(NotificationCenter.default.publisher(for: ReminderChangeNotifier.localName)) { _ in
+                // Every tab's view is kept alive by the TabView, so without this check a single
+                // completion anywhere reloaded all four tabs' data at once, regardless of which
+                // one was actually visible — a real contributor to on-device lag. Tabs catch up
+                // via the selectedTab change below instead of reloading while off-screen.
+                guard navigation.selectedTab == .reminders else { return }
                 reloadReminders()
+            }
+            .onChange(of: navigation.selectedTab) { _, newTab in
+                if newTab == .reminders { reloadReminders() }
             }
             .onChange(of: scenePhase) { _, newPhase in
                 guard newPhase == .active else { return }
