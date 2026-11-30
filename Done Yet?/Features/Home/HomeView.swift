@@ -166,6 +166,9 @@ struct HomeView: View {
             Spacer(minLength: 0)
         }
         .padding(.top, 24)
+        // Each row already contributes 8pt of its own top padding below this header, so 16pt
+        // here brings the header-to-first-reminder gap to the requested 24pt total.
+        .padding(.bottom, 16)
     }
 
     private static func color(_ hex: UInt32) -> Color {
