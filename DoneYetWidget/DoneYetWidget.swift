@@ -16,8 +16,9 @@ struct DoneYetReminderWidget: Widget {
         }
         .configurationDisplayName("Reminder")
         .description("Shows one reminder. Tap Done Yet? when you’re finished.")
-        // Extra large appears where the system offers it (iPad and Mac today).
-        .supportedFamilies([.systemSmall, .systemMedium, .systemLarge, .systemExtraLarge])
+        // Extra large appears where the system offers it (iPad and Mac today); extra large
+        // portrait is iOS 27's new, taller iPhone-sized family.
+        .supportedFamilies([.systemSmall, .systemMedium, .systemLarge, .systemExtraLarge, .systemExtraLargePortrait])
         .contentMarginsDisabled()
     }
 }

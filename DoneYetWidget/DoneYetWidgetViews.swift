@@ -140,6 +140,7 @@ struct DoneYetWidgetEntryView: View {
         case .systemSmall: 3
         case .systemMedium: 4
         case .systemLarge, .systemExtraLarge: 7
+        case .systemExtraLargePortrait: 11
         default: 3
         }
     }
@@ -322,7 +323,7 @@ struct DoneYetWidgetEntryView: View {
         switch family {
         case .systemSmall: WidgetLayout.petTopSmall
         case .systemMedium: WidgetLayout.petTopMedium
-        case .systemLarge, .systemExtraLarge: WidgetLayout.petTopLarge
+        case .systemLarge, .systemExtraLarge, .systemExtraLargePortrait: WidgetLayout.petTopLarge
         default: WidgetLayout.petTopSmall
         }
     }
@@ -330,7 +331,7 @@ struct DoneYetWidgetEntryView: View {
     private var petTrailing: CGFloat {
         switch family {
         case .systemSmall: WidgetLayout.petTrailingSmall
-        case .systemLarge, .systemExtraLarge: WidgetLayout.petTrailingLarge
+        case .systemLarge, .systemExtraLarge, .systemExtraLargePortrait: WidgetLayout.petTrailingLarge
         default: WidgetLayout.petTrailingMedium
         }
     }
@@ -351,7 +352,7 @@ struct DoneYetWidgetEntryView: View {
     private var titleLineLimit: Int {
         switch family {
         case .systemSmall, .systemMedium: 3
-        case .systemLarge, .systemExtraLarge: 4
+        case .systemLarge, .systemExtraLarge, .systemExtraLargePortrait: 4
         default: 2
         }
     }
@@ -359,7 +360,7 @@ struct DoneYetWidgetEntryView: View {
     private var completedCheckmarkSize: CGFloat {
         switch family {
         case .systemSmall: WidgetLayout.checkmarkSize
-        case .systemLarge, .systemExtraLarge: WidgetLayout.largeCheckmarkSize
+        case .systemLarge, .systemExtraLarge, .systemExtraLargePortrait: WidgetLayout.largeCheckmarkSize
         default: WidgetLayout.mediumCheckmarkSize
         }
     }
@@ -370,7 +371,7 @@ struct DoneYetWidgetEntryView: View {
 
     private var titleSize: CGFloat {
         switch family {
-        case .systemLarge, .systemExtraLarge: WidgetLayout.largeTitleSize
+        case .systemLarge, .systemExtraLarge, .systemExtraLargePortrait: WidgetLayout.largeTitleSize
         case .systemMedium: WidgetLayout.mediumTitleSize
         default: WidgetLayout.smallTitleSize
         }
@@ -380,16 +381,17 @@ struct DoneYetWidgetEntryView: View {
     private var actionSize: CGFloat {
         let base: CGFloat
         switch family {
-        case .systemLarge, .systemExtraLarge: base = WidgetLayout.largeActionSize
+        case .systemLarge, .systemExtraLarge, .systemExtraLargePortrait: base = WidgetLayout.largeActionSize
         case .systemMedium: base = WidgetLayout.mediumActionSize
         default: base = WidgetLayout.smallActionSize
         }
         return base + WidgetLayout.doneButtonExtra
     }
 
-    /// Large and extra large share one layout; extra large is just wider.
+    /// Large, extra large and extra large portrait all share one layout; the latter two are
+    /// just differently proportioned (wider, and taller, respectively).
     private var isLargeFamily: Bool {
-        family == .systemLarge || family == .systemExtraLarge
+        family == .systemLarge || family == .systemExtraLarge || family == .systemExtraLargePortrait
     }
 
     private func circleCenter(for family: WidgetFamily, width: CGFloat) -> CGPoint {
@@ -406,7 +408,9 @@ struct DoneYetWidgetEntryView: View {
                 x: WidgetLayout.mediumCircleLeft + circleSize / 2,
                 y: WidgetLayout.mediumCircleTop + circleSize / 2
             )
-        case .systemLarge:
+        case .systemLarge, .systemExtraLargePortrait:
+            // Same width as the large widget (extra large portrait is large, just taller), so
+            // the circle sits in the same corner.
             return CGPoint(
                 x: WidgetLayout.largeCircleLeft + circleSize / 2,
                 y: WidgetLayout.largeCircleTop + circleSize / 2
