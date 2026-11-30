@@ -408,12 +408,18 @@ struct DoneYetWidgetEntryView: View {
                 x: WidgetLayout.mediumCircleLeft + circleSize / 2,
                 y: WidgetLayout.mediumCircleTop + circleSize / 2
             )
-        case .systemLarge, .systemExtraLargePortrait:
-            // Same width as the large widget (extra large portrait is large, just taller), so
-            // the circle sits in the same corner.
+        case .systemLarge:
             return CGPoint(
                 x: WidgetLayout.largeCircleLeft + circleSize / 2,
                 y: WidgetLayout.largeCircleTop + circleSize / 2
+            )
+        case .systemExtraLargePortrait:
+            // Same width as the large widget (extra large portrait is large, just taller), so
+            // the circle sits in the same horizontal spot — shifted 200pt further down to use
+            // the extra vertical room.
+            return CGPoint(
+                x: WidgetLayout.largeCircleLeft + circleSize / 2,
+                y: WidgetLayout.largeCircleTop + circleSize / 2 + 200
             )
         default:
             return CGPoint(
