@@ -1,5 +1,6 @@
 import Foundation
 import SwiftData
+import UserNotifications
 import WidgetKit
 
 enum ReminderServiceError: LocalizedError {
@@ -237,6 +238,20 @@ struct ReminderService {
     func refreshNotifications() {
         guard let reminders = try? context.fetch(FetchDescriptor<Reminder>()) else { return }
         reminders.forEach(updateNotification)
+        updateBadge()
+    }
+
+    /// How many reminders are actually due right now — today or overdue, not yet done. This is
+    /// the glanceable "what needs attention" count: a reminder scheduled for next week shouldn't
+    /// add noise to the badge before it's actually actionable.
+    func dueReminderCount(now: Date = .now) throws -> Int {
+        let calendar = Calendar.current
+        let today = calendar.startOfDay(for: now)
+        return try activeReminders().filter { reminder in
+            guard recurrence.state(of: reminder, at: now) != .done else { return false }
+            guard reminder.hasScheduledDate, let date = reminder.scheduledDate else { return true }
+            return calendar.startOfDay(for: date) <= today
+        }.count
     }
 
     // MARK: - Private
@@ -246,9 +261,15 @@ struct ReminderService {
         reminders.forEach(updateNotification)
         WidgetCenter.shared.reloadTimelines(ofKind: AppGroupConstants.widgetKind)
         ReminderChangeNotifier.post()
+        updateBadge()
     }
 
     private func updateNotification(for reminder: Reminder) {
         ReminderNotifications.update(for: reminder, fireDate: recurrence.notificationDate(for: reminder))
+    }
+
+    private func updateBadge() {
+        let count = (try? dueReminderCount()) ?? 0
+        Task { try? await UNUserNotificationCenter.current().setBadgeCount(count) }
     }
 }

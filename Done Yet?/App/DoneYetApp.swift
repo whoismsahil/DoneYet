@@ -117,6 +117,15 @@ private struct AppRootView: View {
                 ReminderService().refreshNotifications()
                 try? ReminderService().purgeExpiredHistory()
                 Task { await notificationService.refreshAuthorizationStatus() }
+
+                // Set by the Control Center/Lock Screen "New Reminder" control — open straight
+                // into the add-reminder sheet, the same path (and Pro limit check) as the
+                // in-app "+" button.
+                let groupDefaults = UserDefaults(suiteName: AppGroupConstants.identifier)
+                if groupDefaults?.bool(forKey: AppGroupConstants.openAddReminderFlagKey) == true {
+                    groupDefaults?.removeObject(forKey: AppGroupConstants.openAddReminderFlagKey)
+                    navigation.addReminder(purchaseService: purchaseService)
+                }
             }
     }
 }

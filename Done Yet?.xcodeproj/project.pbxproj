@@ -77,6 +77,7 @@
 				Services/ReminderService.swift,
 				Shared/AppGroupConstants.swift,
 				Shared/CompleteReminderIntent.swift,
+				Shared/OpenAddReminderIntent.swift,
 				Shared/ReminderChangeNotifier.swift,
 				Shared/ReminderNotifications.swift,
 				Shared/WidgetModels.swift,
