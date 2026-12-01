@@ -1,11 +1,12 @@
 import Foundation
 
-enum WidgetReminderStatus: String, Codable {
+enum WidgetReminderStatus {
     case pending
     case completed
 }
 
-struct WidgetReminder: Codable, Identifiable {
+/// A value snapshot of a reminder for widget views.
+struct WidgetReminder: Identifiable {
     let id: UUID
     let title: String
     let pickerLabel: String
@@ -16,10 +17,7 @@ struct WidgetReminder: Codable, Identifiable {
     let repeatType: RepeatType
     let hasScheduledDate: Bool
     let showsUpcomingSchedule: Bool
-    let iconEmoji: String?
-    let showsIconOnWidget: Bool
-    let accentHex: UInt32?
-    let textHex: UInt32?
+    let isPaused: Bool
 
     init(
         id: UUID,
@@ -32,10 +30,7 @@ struct WidgetReminder: Codable, Identifiable {
         repeatType: RepeatType = .never,
         hasScheduledDate: Bool = false,
         showsUpcomingSchedule: Bool = false,
-        iconEmoji: String? = nil,
-        showsIconOnWidget: Bool = true,
-        accentHex: UInt32? = nil,
-        textHex: UInt32? = nil
+        isPaused: Bool = false
     ) {
         self.id = id
         self.title = title
@@ -47,71 +42,7 @@ struct WidgetReminder: Codable, Identifiable {
         self.repeatType = repeatType
         self.hasScheduledDate = hasScheduledDate
         self.showsUpcomingSchedule = showsUpcomingSchedule
-        self.iconEmoji = iconEmoji
-        self.showsIconOnWidget = showsIconOnWidget
-        self.accentHex = accentHex
-        self.textHex = textHex
-    }
-
-    var appearsInWidgetPicker: Bool {
-        if repeatType.isRepeating { return true }
-        return status == .pending || showsUpcomingSchedule
-    }
-
-    func resolved(at date: Date) -> WidgetReminder {
-        if !repeatType.isRepeating {
-            if status == .completed {
-                return replacing(status: .completed, showsUpcomingSchedule: false)
-            }
-            let isUpcoming = nextOccurrence.map { $0 > date } ?? false
-            return replacing(status: .pending, showsUpcomingSchedule: isUpcoming)
-        }
-
-        if status == .completed, let nextOccurrence, date >= nextOccurrence {
-            return replacing(status: .pending, showsUpcomingSchedule: false)
-        }
-
-        return self
-    }
-
-    private func replacing(
-        status: WidgetReminderStatus,
-        showsUpcomingSchedule: Bool
-    ) -> WidgetReminder {
-        WidgetReminder(
-            id: id,
-            title: title,
-            pickerLabel: pickerLabel,
-            buttonText: buttonText,
-            status: status,
-            completedDisplayText: completedDisplayText,
-            nextOccurrence: nextOccurrence,
-            repeatType: repeatType,
-            hasScheduledDate: hasScheduledDate,
-            showsUpcomingSchedule: showsUpcomingSchedule,
-            iconEmoji: iconEmoji,
-            showsIconOnWidget: showsIconOnWidget,
-            accentHex: accentHex,
-            textHex: textHex
-        )
-    }
-
-    init(from decoder: Decoder) throws {
-        let container = try decoder.container(keyedBy: CodingKeys.self)
-        id = try container.decode(UUID.self, forKey: .id)
-        title = try container.decode(String.self, forKey: .title)
-        pickerLabel = try container.decode(String.self, forKey: .pickerLabel)
-        buttonText = try container.decode(String.self, forKey: .buttonText)
-        status = try container.decode(WidgetReminderStatus.self, forKey: .status)
-        completedDisplayText = try container.decodeIfPresent(String.self, forKey: .completedDisplayText)
-        nextOccurrence = try container.decodeIfPresent(Date.self, forKey: .nextOccurrence)
-        repeatType = try container.decodeIfPresent(RepeatType.self, forKey: .repeatType) ?? .never
-        hasScheduledDate = try container.decodeIfPresent(Bool.self, forKey: .hasScheduledDate) ?? false
-        showsUpcomingSchedule = try container.decodeIfPresent(Bool.self, forKey: .showsUpcomingSchedule) ?? false
-        iconEmoji = try container.decodeIfPresent(String.self, forKey: .iconEmoji)
-        showsIconOnWidget = try container.decodeIfPresent(Bool.self, forKey: .showsIconOnWidget) ?? true
-        accentHex = try container.decodeIfPresent(UInt32.self, forKey: .accentHex)
-        textHex = try container.decodeIfPresent(UInt32.self, forKey: .textHex)
+        self.isPaused = isPaused
     }
 }
 
@@ -138,7 +69,7 @@ struct WidgetNextOccurrenceCopy {
         guard nextOccurrence > now else { return nil }
 
         return WidgetNextOccurrenceCopy(
-            dayLabel: neverUpcomingLabel(for: nextOccurrence, hasScheduledDate: hasScheduledDate, calendar: calendar),
+            dayLabel: neverUpcomingLabel(for: nextOccurrence, hasScheduledDate: hasScheduledDate, now: now, calendar: calendar),
             timeDigits: timeDigits(from: nextOccurrence, calendar: calendar),
             meridiem: meridiem(from: nextOccurrence, calendar: calendar)
         )
@@ -166,9 +97,9 @@ struct WidgetNextOccurrenceCopy {
         }
     }
 
-    private static func neverUpcomingLabel(for date: Date, hasScheduledDate: Bool, calendar: Calendar) -> String {
+    private static func neverUpcomingLabel(for date: Date, hasScheduledDate: Bool, now: Date, calendar: Calendar) -> String {
         guard hasScheduledDate else { return "Upcoming" }
-        return "\(formatted(date, format: "EEE", calendar: calendar)) \(ordinalDay(for: date, calendar: calendar)) \(formatted(date, format: "MMM", calendar: calendar))"
+        return relativeDayLabel(for: date, now: now, calendar: calendar)
     }
 
     private static func relativeDayLabel(for date: Date, now: Date, calendar: Calendar) -> String {
@@ -228,9 +159,4 @@ struct WidgetNextOccurrenceCopy {
     private static func meridiem(from date: Date, calendar: Calendar) -> String {
         calendar.component(.hour, from: date) < 12 ? "AM" : "PM"
     }
-}
-
-struct WidgetReminderSnapshot: Codable {
-    let reminders: [WidgetReminder]
-    let updatedAt: Date
 }

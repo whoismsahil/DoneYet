@@ -5,100 +5,63 @@ import SwiftUI
 final class HomeViewModel {
     private(set) var reminders: [Reminder] = []
     private(set) var pausedReminders: [Reminder] = []
+    private(set) var groups: [ReminderGroup] = []
     private(set) var errorMessage: String?
-    var filter: ReminderListFilter = .all
-
-    var filteredActiveReminders: [Reminder] {
-        guard filter != .paused else { return [] }
-        return reminders.filter { filter.matchesType($0.repeatType) }
-    }
-
-    var filteredPausedReminders: [Reminder] {
-        switch filter {
-        case .all, .paused:
-            return pausedReminders
-        default:
-            return pausedReminders.filter { filter.matchesType($0.repeatType) }
-        }
-    }
 
     var hasAnyReminders: Bool {
         !reminders.isEmpty || !pausedReminders.isEmpty
     }
 
-    var hasVisibleReminders: Bool {
-        !filteredActiveReminders.isEmpty || !filteredPausedReminders.isEmpty
-    }
+    /// Owns the context the displayed reminders belong to. Replaced on every load so the
+    /// list reflects changes saved by the widget extension.
+    private var service = ReminderService()
 
-    var availableFilters: [ReminderListFilter] {
-        guard hasAnyReminders else { return [] }
-
-        let types = Set((reminders + pausedReminders).map(\.repeatType))
-        var filters: [ReminderListFilter] = [.all]
-
-        for filter in ReminderListFilter.allCases {
-            guard let type = filter.matchingRepeatType, types.contains(type) else { continue }
-            filters.append(filter)
-        }
-
-        if !pausedReminders.isEmpty {
-            filters.append(.paused)
-        }
-
-        return filters
-    }
-
-    func loadReminders(using service: ReminderService) {
+    func loadReminders() {
+        service = ReminderService()
         do {
-            reminders = try service.fetchActiveReminders()
-            pausedReminders = try service.fetchPausedReminders()
+            reminders = try service.activeReminders()
+            pausedReminders = try service.pausedReminders()
+            groups = try service.groups()
             errorMessage = nil
-            if !availableFilters.contains(filter) {
-                filter = .all
-            }
         } catch {
             errorMessage = error.localizedDescription
         }
     }
 
-    func delete(_ reminder: Reminder, using service: ReminderService) {
-        let id = reminder.id
-        reminders.removeAll { $0.id == id }
-        pausedReminders.removeAll { $0.id == id }
-
-        do {
-            try service.deleteReminder(id: id)
-            loadReminders(using: service)
-        } catch {
-            errorMessage = error.localizedDescription
-            loadReminders(using: service)
-        }
+    func delete(_ reminder: Reminder) {
+        perform { try service.delete(reminder) }
     }
 
-    func pause(_ reminder: Reminder, using service: ReminderService) {
-        do {
-            try service.pause(reminder)
-            loadReminders(using: service)
-        } catch {
-            errorMessage = error.localizedDescription
-        }
+    func pause(_ reminder: Reminder) {
+        perform { try service.pause(reminder) }
     }
 
-    func resume(_ reminder: Reminder, using service: ReminderService) {
-        do {
-            try service.resume(reminder)
-            loadReminders(using: service)
-        } catch {
-            errorMessage = error.localizedDescription
-        }
+    func resume(_ reminder: Reminder) {
+        perform { try service.resume(reminder) }
     }
 
-    func complete(_ reminder: Reminder, using service: ReminderService) {
+    /// Returns a toast message only for a repeating reminder, where it answers something the UI
+    /// doesn't otherwise show (when it comes back) — a one-off completion already gets its own
+    /// checkbox/strikethrough feedback, so it doesn't need a toast on top.
+    func complete(_ reminder: Reminder) -> String? {
+        var message: String?
+        perform {
+            guard try service.complete(reminder) else { return }
+            message = reminder.repeats ? reminder.repeatingCompletionToast() : nil
+        }
+        return message
+    }
+
+    private func perform(_ action: () throws -> Void) {
+        var actionError: Error?
         do {
-            try service.complete(reminder)
-            loadReminders(using: service)
+            try action()
         } catch {
-            errorMessage = error.localizedDescription
+            actionError = error
+        }
+        loadReminders()
+        if let actionError {
+            errorMessage = actionError.localizedDescription
         }
     }
 

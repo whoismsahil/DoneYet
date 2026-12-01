@@ -1,110 +1,46 @@
-import SwiftData
 import SwiftUI
 
 @Observable
 @MainActor
 final class HistoryViewModel {
     struct Section: Identifiable {
-        let id: String
+        let id: Date
         let title: String
         let items: [Item]
     }
 
     struct Item: Identifiable {
         let id: UUID
-        let reminderID: UUID
         let title: String
-        let completionText: String
         let time: String
         let repeatType: RepeatType
-        let repeatInterval: Int?
-        let weekdays: [Int]?
-        let reminderHour: Int?
-        let reminderMinute: Int?
-        let scheduledDate: Date?
-        let iconEmoji: String
-        let showsIconOnWidget: Bool
     }
 
     private(set) var sections: [Section] = []
+    private(set) var errorMessage: String?
     var isSelecting = false
     var selectedIDs: Set<UUID> = []
 
     var hasItems: Bool { !sections.isEmpty }
     var selectedCount: Int { selectedIDs.count }
-    var itemCount: Int { sections.flatMap(\.items).count }
+    var itemCount: Int { sections.reduce(0) { $0 + $1.items.count } }
 
-    func load(modelContext: ModelContext) {
-        let descriptor = FetchDescriptor<CompletionRecord>(
-            sortBy: [SortDescriptor(\.completedAt, order: .reverse)]
-        )
+    /// Recreated on every load so History reflects completions made from the widget.
+    private var service = ReminderService()
 
-        guard let records = try? modelContext.fetch(descriptor) else {
+    func load() {
+        service = ReminderService()
+        do {
+            try service.purgeExpiredHistory()
+            sections = makeSections(from: try service.completionRecords())
+            errorMessage = nil
+        } catch {
             sections = []
-            selectedIDs = []
-            return
-        }
-
-        let reminders = (try? modelContext.fetch(FetchDescriptor<Reminder>())) ?? []
-        let widgetTitles = Dictionary(
-            ((try? SharedWidgetStore().load()) ?? []).map { ($0.id, $0.title) },
-            uniquingKeysWith: { _, latest in latest }
-        )
-
-        repairTitles(
-            records: records,
-            reminders: reminders,
-            widgetTitles: widgetTitles,
-            modelContext: modelContext
-        )
-
-        let calendar = Calendar.current
-        let grouped = Dictionary(grouping: records) { record -> Date in
-            calendar.startOfDay(for: record.completedAt)
-        }
-
-        sections = grouped.keys.sorted(by: >).map { day in
-            let items = grouped[day] ?? []
-            return Section(
-                id: day.formatted(date: .numeric, time: .omitted),
-                title: sectionTitle(for: day, calendar: calendar),
-                items: items
-                    .sorted { $0.completedAt > $1.completedAt }
-                    .map { record in
-                    let reminder = reminders.first { $0.id == record.reminderID }
-                    let title = historyTitle(
-                        for: record,
-                        reminder: reminder,
-                        widgetTitle: widgetTitles[record.reminderID]
-                    )
-
-                    return Item(
-                        id: record.id,
-                        reminderID: record.reminderID,
-                        title: title,
-                        completionText: record.completionText.isEmpty
-                            ? (reminder?.completionButtonText ?? record.completionText)
-                            : record.completionText,
-                        time: timeString(for: record.completedAt),
-                        repeatType: record.repeatType == .never
-                            ? (reminder?.resolvedRepeatType ?? .never)
-                            : record.repeatType,
-                        repeatInterval: record.repeatInterval ?? reminder?.repeatInterval,
-                        weekdays: record.weekdays ?? reminder?.weekdays,
-                        reminderHour: record.reminderHour ?? reminder?.reminderHour,
-                        reminderMinute: record.reminderMinute ?? reminder?.reminderMinute,
-                        scheduledDate: record.scheduledDate ?? reminder?.scheduledDate,
-                        iconEmoji: ReminderEmojiStyle.normalized(record.iconEmoji)
-                            ?? ReminderEmojiStyle.normalized(reminder?.iconEmoji)
-                            ?? "",
-                        showsIconOnWidget: record.showsIconOnWidget
-                    )
-                }
-            )
+            errorMessage = error.localizedDescription
         }
 
         let validIDs = Set(sections.flatMap(\.items).map(\.id))
-        selectedIDs = selectedIDs.intersection(validIDs)
+        selectedIDs.formIntersection(validIDs)
         if sections.isEmpty {
             isSelecting = false
         }
@@ -122,6 +58,16 @@ final class HistoryViewModel {
         selectedIDs.contains(id)
     }
 
+    /// Long-pressing an item and choosing Select starts selecting, with that item already chosen.
+    func beginSelection(with id: UUID) {
+        isSelecting = true
+        selectedIDs = [id]
+    }
+
+    var allSelected: Bool {
+        selectedCount == itemCount
+    }
+
     func selectAll() {
         selectedIDs = Set(sections.flatMap(\.items).map(\.id))
     }
@@ -131,104 +77,81 @@ final class HistoryViewModel {
         isSelecting = false
     }
 
-    func delete(ids: Set<UUID>, modelContext: ModelContext) {
-        guard !ids.isEmpty else { return }
+    func delete(id: UUID) {
+        perform { try service.deleteRecords(ids: [id]) }
+    }
 
-        let descriptor = FetchDescriptor<CompletionRecord>()
-        guard let records = try? modelContext.fetch(descriptor) else { return }
+    func deleteSelected() {
+        let ids = selectedIDs
+        clearSelection()
+        perform { try service.deleteRecords(ids: ids) }
+    }
 
-        for record in records where ids.contains(record.id) {
-            modelContext.delete(record)
+    /// Brings the item's reminder back to the Reminders list. Returns false on failure.
+    func restore(id: UUID) -> Bool {
+        var restored = false
+        perform {
+            guard let record = try service.completionRecords().first(where: { $0.id == id }) else { return }
+            try service.restore(from: record)
+            restored = true
         }
-
-        try? modelContext.save()
-        load(modelContext: modelContext)
-        ReminderChangeNotifier.post()
+        return restored
     }
 
-    func delete(id: UUID, modelContext: ModelContext) {
-        delete(ids: [id], modelContext: modelContext)
-    }
-
-    func deleteSelected(modelContext: ModelContext) {
-        delete(ids: selectedIDs, modelContext: modelContext)
-        isSelecting = false
-        selectedIDs = []
-    }
-
-    func deleteAll(modelContext: ModelContext) {
-        let descriptor = FetchDescriptor<CompletionRecord>()
-        guard let records = try? modelContext.fetch(descriptor) else { return }
-
-        for record in records {
-            modelContext.delete(record)
-        }
-
-        try? modelContext.save()
-        isSelecting = false
-        selectedIDs = []
-        load(modelContext: modelContext)
-        ReminderChangeNotifier.post()
-    }
-
-    private func repairTitles(
-        records: [CompletionRecord],
-        reminders: [Reminder],
-        widgetTitles: [UUID: String],
-        modelContext: ModelContext
-    ) {
-        var didChange = false
-
-        for record in records {
-            if !record.storedTitle.isEmpty { continue }
-
-            if let reminder = reminders.first(where: { $0.id == record.reminderID }),
-               !reminder.title.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
-                record.applySnapshot(from: reminder)
-                didChange = true
-                continue
-            }
-
-            if let widgetTitle = widgetTitles[record.reminderID],
-               !widgetTitle.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty,
-               widgetTitle.caseInsensitiveCompare("Reminder") != .orderedSame {
-                record.capturedName = widgetTitle
-                record.reminderTitle = widgetTitle
-                record.title = widgetTitle
-                didChange = true
+    /// Restores every selected item. Returns how many came back.
+    func restoreSelected() -> Int {
+        let ids = selectedIDs
+        clearSelection()
+        var restored = 0
+        perform {
+            for record in try service.completionRecords() where ids.contains(record.id) {
+                try service.restore(from: record)
+                restored += 1
             }
         }
+        return restored
+    }
 
-        if didChange {
-            try? modelContext.save()
+    func clearError() {
+        errorMessage = nil
+    }
+
+    private func perform(_ action: () throws -> Void) {
+        var actionError: Error?
+        do {
+            try action()
+        } catch {
+            actionError = error
+        }
+        load()
+        if let actionError {
+            errorMessage = actionError.localizedDescription
         }
     }
 
-    private func historyTitle(for record: CompletionRecord, reminder: Reminder?, widgetTitle: String?) -> String {
-        let names = [
-            reminder?.title,
-            record.storedTitle,
-            widgetTitle
-        ]
-            .compactMap { $0?.trimmingCharacters(in: .whitespacesAndNewlines) }
-            .filter { !$0.isEmpty && $0.caseInsensitiveCompare("Reminder") != .orderedSame }
+    private func makeSections(from records: [CompletionRecord]) -> [Section] {
+        let calendar = Calendar.current
+        let grouped = Dictionary(grouping: records) { calendar.startOfDay(for: $0.completedAt) }
 
-        return names.first ?? record.storedTitle
+        return grouped.keys.sorted(by: >).map { day in
+            Section(
+                id: day,
+                title: sectionTitle(for: day, calendar: calendar),
+                items: (grouped[day] ?? []).map { record in
+                    Item(
+                        id: record.id,
+                        title: record.title,
+                        time: record.completedAt.formatted(date: .omitted, time: .shortened),
+                        repeatType: record.repeatType
+                    )
+                }
+            )
+        }
     }
 
     private func sectionTitle(for day: Date, calendar: Calendar) -> String {
         if calendar.isDateInToday(day) { return "Today" }
         if calendar.isDateInYesterday(day) { return "Yesterday" }
-
-        let formatter = DateFormatter()
-        formatter.dateStyle = .medium
-        formatter.timeStyle = .none
-        return formatter.string(from: day)
-    }
-
-    private func timeString(for date: Date) -> String {
-        let formatter = DateFormatter()
-        formatter.timeStyle = .short
-        return formatter.string(from: date)
+        return day.formatted(date: .abbreviated, time: .omitted)
     }
 }

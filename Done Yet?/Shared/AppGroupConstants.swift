@@ -2,11 +2,10 @@ import Foundation
 
 enum AppGroupConstants: Sendable {
     nonisolated static let identifier = "group.DoneYet.Done-Yet-"
-    nonisolated static let widgetDataFileName = "widget_reminders.json"
     nonisolated static let swiftDataStoreName = "DoneYet.store"
     nonisolated static let widgetKind = "DoneYetReminderWidget"
-    nonisolated static let widgetPickerCatalogKey = "widget_picker_catalog"
-    nonisolated static let widgetPickerTitlesKey = "widget_picker_titles"
-    nonisolated static let widgetPickerFileName = "widget_picker.json"
-    nonisolated static let widgetUsesEmojiColorKey = "widget_uses_emoji_color"
+    nonisolated static let addReminderControlKind = "DoneYet.Done-Yet-.addReminderControl"
+    /// Set by `OpenAddReminderIntent` (Control Center/Lock Screen), read by the app the moment it
+    /// becomes active, so tapping the control opens straight into the add-reminder sheet.
+    nonisolated static let openAddReminderFlagKey = "openAddReminderOnLaunch"
 }

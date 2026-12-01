@@ -1,22 +1,27 @@
 import SwiftUI
+import UIKit
 
 enum WidgetLayout {
     static let margin: CGFloat = 16
 
     static let smallCircleSize: CGFloat = 124
-    static let smallCircleTop: CGFloat = 64
-    static let smallCircleLeft: CGFloat = 58
-    static let smallTitleSize: CGFloat = 14
-    static let smallActionSize: CGFloat = 24
+    static let smallCircleTop: CGFloat = 70
+    static let smallCircleLeft: CGFloat = 64
+    static let smallTitleSize: CGFloat = 20
+    static let smallActionSize: CGFloat = 20
 
-    static let mediumCircleLeft: CGFloat = 240
-    static let mediumTitleSize: CGFloat = 18
+    static let mediumCircleLeft: CGFloat = 234
+    static let mediumCircleTop: CGFloat = 58
+    static let mediumTitleSize: CGFloat = 24
+    static let mediumActionSize: CGFloat = 24
 
     static let largeCircleSize: CGFloat = 220
     static let largeCircleTop: CGFloat = 194
     static let largeCircleLeft: CGFloat = 168
-    static let largeTitleSize: CGFloat = 32
+    static let largeTitleSize: CGFloat = 40
     static let largeActionSize: CGFloat = 44
+    /// Makes the DONE YET? text and time digits 8pt larger as drawn (`AppFont.hand` scales sizes by 1.15).
+    static let doneButtonExtra: CGFloat = 8 / 1.15
 
     static let checkmarkSize: CGFloat = 24
     static let mediumCheckmarkSize: CGFloat = 32
@@ -39,6 +44,45 @@ enum WidgetLayout {
     static let nextCaptionOpacity: Double = 0.7
 }
 
+/// Fits the iPhone-tuned widget layout onto iPad's smaller and squarer widgets: everything is
+/// scaled down to fit, and whatever room is left over goes above and to the left, so the circle,
+/// button text and pet stay together in the bottom-right.
+struct WidgetFit: Equatable {
+    var scale: CGFloat = 1
+    /// Room beyond the iPhone-shaped layout, in unscaled points.
+    var extra: CGSize = .zero
+
+    static let identity = WidgetFit()
+
+    static let smallReference = CGSize(width: 170, height: 170)
+    static let mediumReference = CGSize(width: 364, height: 170)
+    static let largeReference = CGSize(width: 364, height: 382)
+
+    init() {}
+
+    init(reference: CGSize, canvas: CGSize) {
+        guard canvas.width > 0, canvas.height > 0 else { return }
+        scale = min(canvas.width / reference.width, canvas.height / reference.height)
+        extra = CGSize(
+            width: canvas.width / scale - reference.width,
+            height: canvas.height / scale - reference.height
+        )
+    }
+
+    /// A position in the iPhone-shaped layout, moved onto this canvas.
+    func point(x: CGFloat, y: CGFloat) -> CGPoint {
+        CGPoint(x: (x + extra.width) * scale, y: (y + extra.height) * scale)
+    }
+
+    /// How many list rows fit, keeping room for "+N more" only when something is left out.
+    static func listRows(total: Int, cap: Int, available: CGFloat, rowHeight: CGFloat, moreHeight: CGFloat) -> Int {
+        let all = min(total, cap)
+        if all == total, CGFloat(all) * rowHeight <= available { return all }
+        let fitting = Int((available - moreHeight) / rowHeight)
+        return max(1, min(cap, fitting))
+    }
+}
+
 struct WidgetFace: View {
     enum Style {
         case small
@@ -49,7 +93,7 @@ struct WidgetFace: View {
     let title: String
     let buttonText: String
     let isCompleted: Bool
-    let theme: WidgetTheme
+    var accent: AccentOption = .current
     var pet: WidgetPet = WidgetPetStore.current
     var style: Style = .small
     var showsInteractiveButton: Bool = false
@@ -58,30 +102,15 @@ struct WidgetFace: View {
     var repeatType: RepeatType = .never
     var hasScheduledDate: Bool = false
     var showsUpcomingSchedule: Bool = false
-    var iconEmoji: String? = nil
-    var showsIconOnWidget: Bool = true
-    var usesEmojiColor: Bool = false
 
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
-    @State private var petTapAt: Date?
-    @State private var localPetMotion: WidgetPetMotion = .idle
 
-    private var previewEmoji: String? {
-        ReminderEmojiStyle.normalized(iconEmoji)
-    }
-
+    /// Matches the real widget: a pale tint of the accent with a deep shade for text.
     private var canvasBackground: Color {
-        if usesEmojiColor, let previewEmoji, let palette = ReminderEmojiStyle.palette(for: previewEmoji) {
-            return Color(hex: palette.backgroundHex)
-        }
-        return theme.background
+        Color(hex: accent.widgetBackgroundHex)
     }
 
     private var canvasForeground: Color {
-        if usesEmojiColor, let previewEmoji, let palette = ReminderEmojiStyle.palette(for: previewEmoji) {
-            return Color(hex: palette.textHex)
-        }
-        return theme.text
+        Color(hex: accent.widgetTextHex)
     }
 
     private var showsDoneYetButton: Bool {
@@ -106,8 +135,9 @@ struct WidgetFace: View {
 
     private var actionSize: CGFloat {
         switch style {
-        case .small, .medium: WidgetLayout.smallActionSize
-        case .large: WidgetLayout.largeActionSize
+        case .small: WidgetLayout.smallActionSize + WidgetLayout.doneButtonExtra
+        case .medium: WidgetLayout.mediumActionSize + WidgetLayout.doneButtonExtra
+        case .large: WidgetLayout.largeActionSize + WidgetLayout.doneButtonExtra
         }
     }
 
@@ -130,23 +160,8 @@ struct WidgetFace: View {
 
                 VStack(alignment: .leading, spacing: 0) {
                     HStack(alignment: .top, spacing: titleCheckmarkSpacing) {
-                        if showsIconOnWidget, let previewEmoji {
-                            ReminderEmojiGlyph(
-                                emoji: previewEmoji,
-                                size: style == .large ? 36 : 22,
-                                white: false
-                            )
-                            .padding(.top, 1)
-                        }
 
-                        Text(WidgetDisplayText.wrappingTitle(title))
-                            .font(.system(size: titleSize, weight: .bold, design: .default))
-                            .foregroundStyle(canvasForeground)
-                            .multilineTextAlignment(TextAlignment.leading)
-                            .lineLimit(titleLineLimit)
-                            .truncationMode(Text.TruncationMode.tail)
-                            .minimumScaleFactor(1)
-                            .frame(maxWidth: .infinity, alignment: Alignment.topLeading)
+                        WidgetTitleText(title: title, size: titleSize, color: canvasForeground, lineLimit: titleLineLimit, isDone: isCompleted)
 
                         if isCompleted {
                             CompletedCheckmark(foreground: canvasForeground, size: completedCheckmarkSize)
@@ -185,40 +200,19 @@ struct WidgetFace: View {
                 .padding(WidgetLayout.margin)
 
                 if isCompleted {
-                    Button {
-                        petTapAt = Date()
-                        localPetMotion = .tap
-                    } label: {
-                        WidgetPetSprite(
-                            pet: pet,
-                            color: canvasForeground,
-                            height: petHeight,
-                            motion: displayedPetMotion
-                        )
-                    }
-                    .buttonStyle(WidgetPetTapStyle())
+                    WidgetPetSprite(
+                        pet: pet,
+                        color: canvasForeground,
+                        height: petHeight
+                    )
                     .padding(.top, petTop)
                     .padding(.trailing, petTrailing)
                     .frame(width: geo.size.width, height: geo.size.height, alignment: .topTrailing)
-                    .accessibilityLabel("\(pet.title). Tap to play.")
+                    .accessibilityLabel(pet.title)
                 }
             }
         }
         .clipped()
-        .onChange(of: petTapAt) { _, tapAt in
-            guard tapAt != nil else { return }
-            Task {
-                try? await Task.sleep(for: .seconds(WidgetPetMotion.tapDuration))
-                if localPetMotion == .tap {
-                    localPetMotion = .idle
-                }
-            }
-        }
-    }
-
-    private var displayedPetMotion: WidgetPetMotion {
-        if reduceMotion { return .still }
-        return localPetMotion
     }
 
     private var titleCheckmarkSpacing: CGFloat {
@@ -256,8 +250,13 @@ struct WidgetFace: View {
         style == .large ? WidgetLayout.nextCaptionSizeLarge : WidgetLayout.nextCaptionSize
     }
 
+    /// The scheduled time's digits, sized to match the DONE YET? text.
     private var nextTimeSize: CGFloat {
-        style == .large ? WidgetLayout.largeActionSize : WidgetLayout.smallActionSize
+        switch style {
+        case .small: WidgetLayout.smallActionSize + WidgetLayout.doneButtonExtra
+        case .medium: WidgetLayout.mediumActionSize + WidgetLayout.doneButtonExtra
+        case .large: WidgetLayout.largeActionSize + WidgetLayout.doneButtonExtra
+        }
     }
 
     private var nextCopy: WidgetNextOccurrenceCopy? {
@@ -291,7 +290,7 @@ struct WidgetFace: View {
         VStack(alignment: .trailing, spacing: 0) {
             ForEach(Array(actionLines(for: buttonText).enumerated()), id: \.offset) { _, line in
                 Text(line)
-                    .font(AppFont.sfMono(actionSize, weight: .regular))
+                    .font(AppFont.hand(actionSize))
                     .foregroundStyle(canvasForeground)
                     .frame(height: actionSize, alignment: .center)
             }
@@ -309,7 +308,7 @@ struct WidgetFace: View {
         case .medium:
             return CGPoint(
                 x: WidgetLayout.mediumCircleLeft + circleSize / 2,
-                y: WidgetLayout.smallCircleTop + circleSize / 2
+                y: WidgetLayout.mediumCircleTop + circleSize / 2
             )
         case .large:
             return CGPoint(
@@ -348,20 +347,74 @@ struct WidgetRepeatingNextOccurrenceView: View {
     var body: some View {
         VStack(alignment: .trailing, spacing: 0) {
             Text(copy.dayLabel)
-                .font(AppFont.sfProText(captionSize, weight: .medium))
+                .font(AppFont.hand(captionSize))
                 .foregroundStyle(textColor.opacity(WidgetLayout.nextCaptionOpacity))
 
             Text(copy.timeDigits)
-                .font(AppFont.sfMono(timeSize, weight: .regular))
+                .font(AppFont.hand(timeSize))
                 .foregroundStyle(textColor)
                 .frame(height: timeSize, alignment: .center)
 
             Text(copy.meridiem)
-                .font(AppFont.sfProText(captionSize, weight: .medium))
+                .font(AppFont.hand(captionSize))
                 .foregroundStyle(textColor.opacity(WidgetLayout.nextCaptionOpacity))
         }
         .multilineTextAlignment(.trailing)
         .accessibilityElement(children: .combine)
         .accessibilityLabel("Next reminder \(copy.dayLabel) \(copy.timeDigits) \(copy.meridiem)")
+    }
+}
+
+/// A reminder title that wraps between words, never inside one: if the longest word doesn't fit
+/// on a line at full size, the title steps down in size until it does.
+struct WidgetTitleText: View {
+    let title: String
+    let size: CGFloat
+    let color: Color
+    let lineLimit: Int
+    /// Done reminders are struck through, like in the app.
+    var isDone = false
+
+    private static let scales: [CGFloat] = [1, 0.88, 0.76, 0.64]
+
+    private var longestWord: String {
+        title.split(separator: " ").map(String.init).max { $0.count < $1.count } ?? title
+    }
+
+    var body: some View {
+        ViewThatFits(in: .horizontal) {
+            ForEach(Self.scales, id: \.self) { scale in
+                ZStack(alignment: .topLeading) {
+                    // Sizes the candidate by its longest word, so ViewThatFits picks the first
+                    // size at which every word fits on one line.
+                    Text(longestWord)
+                        .font(font(scale))
+                        .fixedSize()
+                        .hidden()
+                    // The strike is part of the text itself: widgets drop the .strikethrough modifier.
+                    Text(styledTitle)
+                        .font(font(scale))
+                        .foregroundStyle(color)
+                        .multilineTextAlignment(.leading)
+                        .lineLimit(lineLimit)
+                        .truncationMode(.tail)
+                        .frame(minWidth: 0, idealWidth: 0, maxWidth: .infinity, alignment: .topLeading)
+                }
+            }
+        }
+        .frame(maxWidth: .infinity, alignment: .topLeading)
+    }
+
+    private func font(_ scale: CGFloat) -> Font {
+        AppFont.hand(size * scale)
+    }
+
+    private var styledTitle: AttributedString {
+        var text = AttributedString(title)
+        if isDone {
+            text.strikethroughStyle = .single
+            text.strikethroughColor = UIColor(color)
+        }
+        return text
     }
 }

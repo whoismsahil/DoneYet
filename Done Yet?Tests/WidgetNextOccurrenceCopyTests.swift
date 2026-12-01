@@ -89,18 +89,27 @@ struct WidgetNextOccurrenceCopyTests {
         #expect(copy?.meridiem == "PM")
     }
 
-    @Test func neverUpcomingWithDateUsesWeekdayDayMonth() {
+    @Test func neverUpcomingWithDateUsesRelativeLabel() {
         let now = date(2026, 8, 19, hour: 9)
-        let next = date(2026, 8, 28, hour: 9)
-        let copy = WidgetNextOccurrenceCopy.make(
+        let nextTomorrow = date(2026, 8, 20, hour: 0)
+        let copyTomorrow = WidgetNextOccurrenceCopy.make(
             repeatType: .never,
-            nextOccurrence: next,
+            nextOccurrence: nextTomorrow,
             hasScheduledDate: true,
             now: now,
             calendar: calendar
         )
+        #expect(copyTomorrow?.dayLabel == "Tomorrow")
 
-        #expect(copy?.dayLabel == "Fri 28th Aug")
+        let nextFarther = date(2026, 8, 28, hour: 9)
+        let copyFarther = WidgetNextOccurrenceCopy.make(
+            repeatType: .never,
+            nextOccurrence: nextFarther,
+            hasScheduledDate: true,
+            now: now,
+            calendar: calendar
+        )
+        #expect(copyFarther?.dayLabel == "Fri, 28th Aug")
     }
 
     @Test func neverRepeatInThePastReturnsNil() {
@@ -125,44 +134,5 @@ struct WidgetNextOccurrenceCopyTests {
         )
 
         #expect(copy?.dayLabel == "Mon, 24th Aug")
-    }
-
-    @Test func upcomingNeverShowsDoneYetAtScheduledTime() {
-        let next = date(2026, 8, 19, hour: 14)
-        let reminder = WidgetReminder(
-            id: UUID(),
-            title: "LOCK UP",
-            pickerLabel: "Lock up",
-            buttonText: "DONE YET?",
-            status: .pending,
-            nextOccurrence: next,
-            repeatType: .never,
-            hasScheduledDate: false,
-            showsUpcomingSchedule: true
-        )
-
-        let before = reminder.resolved(at: date(2026, 8, 19, hour: 13, minute: 59))
-        #expect(before.showsUpcomingSchedule)
-        #expect(before.status == .pending)
-
-        let atTime = reminder.resolved(at: next)
-        #expect(!atTime.showsUpcomingSchedule)
-        #expect(atTime.status == .pending)
-    }
-
-    @Test func repeatingCompletedFlipsPendingAtNextOccurrence() {
-        let next = date(2026, 8, 19, hour: 14)
-        let reminder = WidgetReminder(
-            id: UUID(),
-            title: "LOCK UP",
-            pickerLabel: "Lock up",
-            buttonText: "DONE YET?",
-            status: .completed,
-            nextOccurrence: next,
-            repeatType: .everyDay
-        )
-
-        #expect(reminder.resolved(at: date(2026, 8, 19, hour: 13)).status == .completed)
-        #expect(reminder.resolved(at: next).status == .pending)
     }
 }

@@ -2,22 +2,30 @@ import SwiftUI
 
 enum AppTab: Hashable {
     case reminders
+    case today
     case history
     case settings
 }
 
+/// How the Today tab shows its days.
+enum TodayMode {
+    case list, calendar
+}
+
 enum AppSheet: Identifiable {
-    case widgetColor
+    case accent
     case pets
     case appIcon
     case paywall
+    case auth
 
     var id: String {
         switch self {
-        case .widgetColor: "widgetColor"
+        case .accent: "accent"
         case .pets: "pets"
         case .appIcon: "appIcon"
         case .paywall: "paywall"
+        case .auth: "auth"
         }
     }
 }
@@ -26,49 +34,25 @@ enum AppSheet: Identifiable {
 @MainActor
 final class AppNavigation {
     var selectedTab: AppTab = .reminders
-    var isSearchPresented = false
+    var todayMode = TodayMode.list
     var editorMode: ReminderEditorMode?
     var sheet: AppSheet?
 
-    func openSearch() {
-        isSearchPresented = true
-    }
-
-    func open(_ tab: AppTab) {
-        selectedTab = tab
-        isSearchPresented = false
-    }
-
-    func openNewReminder() {
-        selectedTab = .reminders
-        presentEditor(.add)
-    }
-
-    func openReminder(_ reminder: Reminder) {
-        selectedTab = .reminders
-        presentEditor(.edit(reminder))
+    /// Opens the editor for a new reminder, or the paywall once the free limit is reached.
+    func addReminder(purchaseService: PurchaseService) {
+        let service = ReminderService()
+        let count = ((try? service.activeReminders().count) ?? 0) + ((try? service.pausedReminders().count) ?? 0)
+        if purchaseService.canCreateReminder(currentCount: count) {
+            editorMode = .add
+        } else {
+            openSheet(.paywall)
+        }
     }
 
     func openSheet(_ sheet: AppSheet) {
         if sheet != .paywall {
             selectedTab = .settings
         }
-        presentAfterSearch { self.sheet = sheet }
-    }
-
-    private func presentEditor(_ mode: ReminderEditorMode) {
-        presentAfterSearch { self.editorMode = mode }
-    }
-
-    private func presentAfterSearch(_ action: @escaping () -> Void) {
-        if isSearchPresented {
-            isSearchPresented = false
-            Task { @MainActor in
-                try? await Task.sleep(for: .milliseconds(320))
-                action()
-            }
-        } else {
-            action()
-        }
+        self.sheet = sheet
     }
 }

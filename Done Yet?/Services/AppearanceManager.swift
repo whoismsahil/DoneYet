@@ -1,19 +1,12 @@
 import SwiftUI
 
-enum AppAppearance: String, CaseIterable, Identifiable {
+/// `system` until the user picks light or dark in Settings.
+enum AppAppearance: String, Identifiable {
     case system
     case light
     case dark
 
     var id: String { rawValue }
-
-    var title: String {
-        switch self {
-        case .system: "System"
-        case .light: "Light"
-        case .dark: "Dark"
-        }
-    }
 
     var colorScheme: ColorScheme? {
         switch self {

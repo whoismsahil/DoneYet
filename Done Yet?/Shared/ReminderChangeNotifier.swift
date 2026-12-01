@@ -1,36 +1,33 @@
 import Foundation
 
+/// Tells the app that reminder data changed, including changes made by the widget extension.
+/// A Darwin notification crosses processes and is also delivered to the posting process.
 enum ReminderChangeNotifier {
-    static let darwinName = CFNotificationName("DoneYet.reminderDidChange" as CFString)
-    static let localName = Notification.Name("DoneYet.reminderDidChange")
+    nonisolated static let localName = Notification.Name("DoneYet.reminderDidChange")
+    private nonisolated static let darwinName = "DoneYet.reminderDidChange" as CFString
 
-    private static var isObserving = false
-
-    static func post() {
+    nonisolated static func post() {
         CFNotificationCenterPostNotification(
             CFNotificationCenterGetDarwinNotifyCenter(),
-            darwinName,
+            CFNotificationName(darwinName),
             nil,
             nil,
             true
         )
-        NotificationCenter.default.post(name: localName, object: nil)
     }
 
+    /// Re-posts Darwin notifications as `localName` on the main queue. Call once at app launch.
+    @MainActor
     static func startObserving() {
-        guard !isObserving else { return }
-        isObserving = true
-
-        let center = CFNotificationCenterGetDarwinNotifyCenter()
         CFNotificationCenterAddObserver(
-            center,
+            CFNotificationCenterGetDarwinNotifyCenter(),
             nil,
             { _, _, _, _, _ in
                 DispatchQueue.main.async {
                     NotificationCenter.default.post(name: ReminderChangeNotifier.localName, object: nil)
                 }
             },
-            darwinName.rawValue,
+            darwinName,
             nil,
             .deliverImmediately
         )

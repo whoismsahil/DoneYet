@@ -18,7 +18,7 @@ struct ProPaywallView: View {
 
                     if let error = purchaseService.lastErrorMessage {
                         Text(error)
-                            .font(.footnote)
+                            .font(HandFont.meta)
                             .foregroundStyle(.red)
                     }
                 }
@@ -30,9 +30,10 @@ struct ProPaywallView: View {
             .toolbarBackground(AppColors.pageBackground, for: .navigationBar)
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
-                    Button("Close") { dismiss() }
+                    CancelToolbarButton(label: "Close") { dismiss() }
                 }
             }
+            .presentationBackground(AppColors.pageBackground)
             .task {
                 await purchaseService.refresh()
             }
@@ -41,15 +42,9 @@ struct ProPaywallView: View {
 
     private var membershipContent: some View {
         VStack(alignment: .leading, spacing: 24) {
-            VStack(alignment: .leading, spacing: 8) {
-                Text("Your plan")
-                    .font(.system(size: 28, weight: .bold))
-                    .foregroundStyle(AppColors.textPrimary)
-
-                Text("You’re on Pro.")
-                    .font(.system(size: 16))
-                    .foregroundStyle(AppColors.textSecondary)
-            }
+            Text("Your plan")
+                .font(HandFont.size(32, relativeTo: .title))
+                .foregroundStyle(AppColors.textPrimary)
 
             VStack(alignment: .leading, spacing: 12) {
                 labeledRow("Plan", purchaseService.activePlan?.membershipTitle ?? "Pro")
@@ -72,7 +67,7 @@ struct ProPaywallView: View {
                         Task { await purchaseService.openManageSubscriptions() }
                     } label: {
                         Text("Manage Subscription")
-                            .font(.headline)
+                            .font(HandFont.body)
                             .frame(maxWidth: .infinity)
                             .padding()
                             .background(AppColors.textPrimary, in: RoundedRectangle(cornerRadius: 10, style: .continuous))
@@ -81,12 +76,12 @@ struct ProPaywallView: View {
                     .buttonStyle(.plain)
 
                     Text("Change or cancel this plan in Apple’s subscription settings.")
-                        .font(.footnote)
+                        .font(HandFont.meta)
                         .foregroundStyle(.secondary)
                 }
             } else {
                 Text("A lifetime purchase does not renew.")
-                    .font(.footnote)
+                    .font(HandFont.meta)
                     .foregroundStyle(.secondary)
             }
 
@@ -101,21 +96,20 @@ struct ProPaywallView: View {
         VStack(alignment: .leading, spacing: 24) {
             VStack(alignment: .leading, spacing: 8) {
                 Text(headline)
-                    .font(.system(size: 28, weight: .bold))
+                    .font(HandFont.size(32, relativeTo: .title))
                     .foregroundStyle(AppColors.textPrimary)
 
                 Text(message)
-                    .font(.system(size: 16))
+                    .font(HandFont.callout)
                     .foregroundStyle(AppColors.textSecondary)
             }
 
             VStack(alignment: .leading, spacing: 12) {
                 benefit("Unlimited reminders. Free includes \(ProLimits.freeReminderLimit).")
                 benefit("Unlimited widgets. Free includes \(ProLimits.freeWidgetLimit).")
-                benefit("Extra widget colors")
-                benefit("Extra pets. Fish and Bird stay free.")
-                benefit("Emoji icons on reminders")
-                benefit("Additional app icons, coming later")
+                benefit("More widget colors")
+                benefit("More pets")
+                benefit("More app icons")
             }
 
             VStack(spacing: 12) {
@@ -128,12 +122,6 @@ struct ProPaywallView: View {
                 Task { await purchaseService.restore() }
             }
             .frame(maxWidth: .infinity)
-
-            if !ProLimits.enforceLimits {
-                Text("Limits are off in this build.")
-                    .font(.footnote)
-                    .foregroundStyle(.secondary)
-            }
         }
     }
 
@@ -145,16 +133,16 @@ struct ProPaywallView: View {
             Text(value)
                 .multilineTextAlignment(.trailing)
         }
-        .font(.subheadline)
+        .font(HandFont.callout)
     }
 
     private func benefit(_ text: String) -> some View {
         HStack(alignment: .top, spacing: 10) {
             Image(systemName: "checkmark")
-                .font(.system(size: 13, weight: .semibold))
+                .font(HandFont.meta)
                 .foregroundStyle(AppColors.textSecondary)
             Text(text)
-                .font(.system(size: 15))
+                .font(HandFont.callout)
                 .foregroundStyle(AppColors.textPrimary)
             Spacer(minLength: 0)
         }
@@ -167,17 +155,17 @@ struct ProPaywallView: View {
             HStack {
                 VStack(alignment: .leading, spacing: 2) {
                     Text(plan.title)
-                        .font(.headline)
+                        .font(HandFont.body)
                     Text(plan.subtitle)
-                        .font(.caption)
+                        .font(HandFont.caption)
                         .foregroundStyle(.secondary)
                 }
                 Spacer()
                 VStack(alignment: .trailing, spacing: 2) {
                     Text(purchaseService.price(for: plan))
-                        .font(.headline)
+                        .font(HandFont.body)
                     Text(plan.periodLabel)
-                        .font(.caption)
+                        .font(HandFont.caption)
                         .foregroundStyle(.secondary)
                 }
             }

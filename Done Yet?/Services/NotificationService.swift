@@ -1,9 +1,10 @@
 import Foundation
 import UserNotifications
 
+/// Notification permission state for the UI. Scheduling lives in `ReminderNotifications`.
 @Observable
 @MainActor
-final class NotificationService: ReminderNotificationScheduling {
+final class NotificationService {
     private(set) var authorizationStatus: UNAuthorizationStatus = .notDetermined
 
     init() {
@@ -16,25 +17,16 @@ final class NotificationService: ReminderNotificationScheduling {
         authorizationStatus = settings.authorizationStatus
     }
 
+    /// Asks for permission, then schedules notifications for existing reminders if granted.
+    @discardableResult
     func requestPermission() async -> Bool {
-        do {
-            let granted = try await UNUserNotificationCenter.current().requestAuthorization(options: [.alert, .sound, .badge])
-            await refreshAuthorizationStatus()
-            return granted
-        } catch {
-            await refreshAuthorizationStatus()
-            return false
-        }
-    }
-
-    func schedule(for reminder: Reminder) async {
-        let snapshot = ReminderNotificationSnapshot(reminder)
-        await ReminderNotificationScheduler.schedule(snapshot)
+        let granted = (try? await UNUserNotificationCenter.current()
+            .requestAuthorization(options: [.alert, .sound, .badge])) ?? false
         await refreshAuthorizationStatus()
-    }
-
-    func cancel(for reminder: Reminder) async {
-        await ReminderNotificationScheduler.cancelAll(id: reminder.id)
+        if granted {
+            ReminderService().refreshNotifications()
+        }
+        return granted
     }
 }
 
@@ -49,11 +41,6 @@ final class ReminderNotificationCenterDelegate: NSObject, UNUserNotificationCent
         _ center: UNUserNotificationCenter,
         willPresent notification: UNNotification
     ) async -> UNNotificationPresentationOptions {
-        [.banner, .list, .sound, .badge]
+        [.banner, .list, .sound]
     }
-
-    nonisolated func userNotificationCenter(
-        _ center: UNUserNotificationCenter,
-        didReceive response: UNNotificationResponse
-    ) async {}
 }

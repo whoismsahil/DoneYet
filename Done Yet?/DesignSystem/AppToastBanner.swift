@@ -28,22 +28,24 @@ struct ProminentToastBar: View {
     var body: some View {
         HStack(alignment: .center, spacing: 12) {
             Image(systemName: "checkmark.circle.fill")
-                .font(.system(size: 26, weight: .semibold))
+                .font(.title2.weight(.semibold))
                 .symbolRenderingMode(.hierarchical)
 
             Text(message)
-                .font(.system(size: 17, weight: .semibold))
+                .font(HandFont.body)
                 .multilineTextAlignment(.leading)
                 .fixedSize(horizontal: false, vertical: true)
 
             Spacer(minLength: 0)
         }
-        .foregroundStyle(Color.white)
+        .foregroundStyle(AppColors.pageBackground)
         .padding(.horizontal, 18)
         .padding(.vertical, 16)
         .frame(maxWidth: .infinity, alignment: .leading)
         .background(AppColors.textPrimary, in: RoundedRectangle(cornerRadius: 18, style: .continuous))
-        .shadow(color: Color.black.opacity(0.28), radius: 18, y: 10)
+        // A literal black shadow barely reads against an already-dark page in dark mode; the
+        // bar's own colour (near-white there) keeps a visible lift in both modes.
+        .shadow(color: AppColors.textPrimary.opacity(0.28), radius: 18, y: 10)
         .padding(.horizontal, 16)
         .accessibilityAddTraits(.isStaticText)
     }

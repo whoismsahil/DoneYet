@@ -7,6 +7,7 @@
 	objects = {
 
 /* Begin PBXBuildFile section */
+		2CAEADA1C8AED5DE2DA20B44 /* Supabase in Frameworks */ = {isa = PBXBuildFile; productRef = C446B317E4BBB6E045D76575 /* Supabase */; };
 		EC795BED302F257F00358028 /* DoneYetWidgetExtension.appex in Embed Foundation Extensions */ = {isa = PBXBuildFile; fileRef = EC795BE1302F257F00358028 /* DoneYetWidgetExtension.appex */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
 /* End PBXBuildFile section */
 
@@ -62,40 +63,29 @@
 				DesignSystem/AppColors.swift,
 				DesignSystem/AppComponents.swift,
 				DesignSystem/AppFont.swift,
-				DesignSystem/AppSpacing.swift,
 				DesignSystem/AppTypography.swift,
-				DesignSystem/FluentCheckmark.swift,
+				DesignSystem/CompletedCheckmark.swift,
 				DesignSystem/Pets.xcassets,
 				DesignSystem/WidgetFace.swift,
-				"Fonts/FiraMono-Bold.ttf",
-				"Fonts/FiraMono-Medium.ttf",
-				"Fonts/FiraMono-Regular.ttf",
-				Fonts/InstrumentSans.ttf,
+				"Fonts/Schoolbell-Regular.ttf",
 				Models/CompletionRecord.swift,
 				Models/Reminder.swift,
+				Models/ReminderDraft.swift,
+				Models/ReminderGroup.swift,
 				Models/RepeatType.swift,
 				Services/RecurrenceService.swift,
 				Services/ReminderService.swift,
-				Services/SharedWidgetStore.swift,
 				Shared/AppGroupConstants.swift,
+				Shared/CompleteReminderIntent.swift,
+				Shared/OpenAddReminderIntent.swift,
 				Shared/ReminderChangeNotifier.swift,
-				Shared/ReminderEmojiStyle.swift,
-				Shared/ReminderNotificationScheduling.swift,
-				Shared/WidgetCompletion.swift,
+				Shared/ReminderNotifications.swift,
 				Shared/WidgetModels.swift,
 				Shared/WidgetPet.swift,
-				Shared/WidgetReminderLoader.swift,
+				Shared/WidgetPetManager.swift,
 				Shared/WidgetReminderMapping.swift,
-				Shared/WidgetTheme.swift,
 			);
 			target = EC795BE3302F257F00358028 /* DoneYetWidgetExtension */;
-		};
-		EC795BF0302F257F00358028 /* Exceptions for "Done Yet?" folder in "Done Yet?" target */ = {
-			isa = PBXFileSystemSynchronizedBuildFileExceptionSet;
-			membershipExceptions = (
-				Info.plist,
-			);
-			target = EC795BC4302F257E00358028 /* Done Yet? */;
 		};
 /* End PBXFileSystemSynchronizedBuildFileExceptionSet section */
 
@@ -103,7 +93,6 @@
 		EC795BC7302F257E00358028 /* Done Yet? */ = {
 			isa = PBXFileSystemSynchronizedRootGroup;
 			exceptions = (
-				EC795BF0302F257F00358028 /* Exceptions for "Done Yet?" folder in "Done Yet?" target */,
 				EC795BEF302F257F00358028 /* Exceptions for "Done Yet?" folder in "DoneYetWidgetExtension" target */,
 			);
 			path = "Done Yet?";
@@ -129,6 +118,7 @@
 			isa = PBXFrameworksBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
+				2CAEADA1C8AED5DE2DA20B44 /* Supabase in Frameworks */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -191,6 +181,7 @@
 			);
 			name = "Done Yet?";
 			packageProductDependencies = (
+				C446B317E4BBB6E045D76575 /* Supabase */,
 			);
 			productName = "Done Yet?";
 			productReference = EC795BC5302F257E00358028 /* Done Yet?.app */;
@@ -265,6 +256,9 @@
 			);
 			mainGroup = EC795BBC302F257E00358028;
 			minimizedProjectReferenceProxies = 1;
+			packageReferences = (
+				6087DC3182B3EF6BCAB49665 /* XCRemoteSwiftPackageReference "supabase-swift" */,
+			);
 			preferredProjectObjectVersion = 77;
 			productRefGroup = EC795BC6302F257E00358028 /* Products */;
 			projectDirPath = "";
@@ -391,7 +385,7 @@
 				GCC_WARN_UNINITIALIZED_AUTOS = YES_AGGRESSIVE;
 				GCC_WARN_UNUSED_FUNCTION = YES;
 				GCC_WARN_UNUSED_VARIABLE = YES;
-				IPHONEOS_DEPLOYMENT_TARGET = 26.5;
+				IPHONEOS_DEPLOYMENT_TARGET = 27.0;
 				LOCALIZATION_PREFERS_STRING_CATALOGS = YES;
 				MTL_ENABLE_DEBUG_INFO = INCLUDE_SOURCE;
 				MTL_FAST_MATH = YES;
@@ -448,7 +442,7 @@
 				GCC_WARN_UNINITIALIZED_AUTOS = YES_AGGRESSIVE;
 				GCC_WARN_UNUSED_FUNCTION = YES;
 				GCC_WARN_UNUSED_VARIABLE = YES;
-				IPHONEOS_DEPLOYMENT_TARGET = 26.5;
+				IPHONEOS_DEPLOYMENT_TARGET = 27.0;
 				LOCALIZATION_PREFERS_STRING_CATALOGS = YES;
 				MTL_ENABLE_DEBUG_INFO = NO;
 				MTL_FAST_MATH = YES;
@@ -463,14 +457,14 @@
 			buildSettings = {
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
 				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
+				ASSETCATALOG_COMPILER_INCLUDE_ALL_APPICON_ASSETS = YES;
 				CODE_SIGN_ENTITLEMENTS = "Done Yet?/DoneYet.entitlements";
 				CODE_SIGN_STYLE = Automatic;
 				CURRENT_PROJECT_VERSION = 1;
 				DEVELOPMENT_TEAM = WUCXB2Z5AH;
 				ENABLE_PREVIEWS = YES;
 				GENERATE_INFOPLIST_FILE = YES;
-				INFOPLIST_FILE = "Done Yet?/Info.plist";
-				INFOPLIST_KEY_UIAppFonts = "Fonts/InstrumentSans.ttf Fonts/FiraMono-Regular.ttf Fonts/FiraMono-Medium.ttf Fonts/FiraMono-Bold.ttf";
+				INFOPLIST_KEY_UIAppFonts = "Fonts/Schoolbell-Regular.ttf";
 				INFOPLIST_KEY_UIApplicationSceneManifest_Generation = YES;
 				INFOPLIST_KEY_UIApplicationSupportsIndirectInputEvents = YES;
 				INFOPLIST_KEY_UILaunchScreen_Generation = YES;
@@ -498,14 +492,14 @@
 			buildSettings = {
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
 				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
+				ASSETCATALOG_COMPILER_INCLUDE_ALL_APPICON_ASSETS = YES;
 				CODE_SIGN_ENTITLEMENTS = "Done Yet?/DoneYet.entitlements";
 				CODE_SIGN_STYLE = Automatic;
 				CURRENT_PROJECT_VERSION = 1;
 				DEVELOPMENT_TEAM = WUCXB2Z5AH;
 				ENABLE_PREVIEWS = YES;
 				GENERATE_INFOPLIST_FILE = YES;
-				INFOPLIST_FILE = "Done Yet?/Info.plist";
-				INFOPLIST_KEY_UIAppFonts = "Fonts/InstrumentSans.ttf Fonts/FiraMono-Regular.ttf Fonts/FiraMono-Medium.ttf Fonts/FiraMono-Bold.ttf";
+				INFOPLIST_KEY_UIAppFonts = "Fonts/Schoolbell-Regular.ttf";
 				INFOPLIST_KEY_UIApplicationSceneManifest_Generation = YES;
 				INFOPLIST_KEY_UIApplicationSupportsIndirectInputEvents = YES;
 				INFOPLIST_KEY_UILaunchScreen_Generation = YES;
@@ -535,7 +529,7 @@
 				CODE_SIGN_STYLE = Automatic;
 				CURRENT_PROJECT_VERSION = 1;
 				GENERATE_INFOPLIST_FILE = YES;
-				IPHONEOS_DEPLOYMENT_TARGET = 26.5;
+				IPHONEOS_DEPLOYMENT_TARGET = 27.0;
 				MARKETING_VERSION = 1.0;
 				PRODUCT_BUNDLE_IDENTIFIER = "DoneYet.Done-Yet-Tests";
 				PRODUCT_NAME = "$(TARGET_NAME)";
@@ -556,7 +550,7 @@
 				CODE_SIGN_STYLE = Automatic;
 				CURRENT_PROJECT_VERSION = 1;
 				GENERATE_INFOPLIST_FILE = YES;
-				IPHONEOS_DEPLOYMENT_TARGET = 26.5;
+				IPHONEOS_DEPLOYMENT_TARGET = 27.0;
 				MARKETING_VERSION = 1.0;
 				PRODUCT_BUNDLE_IDENTIFIER = "DoneYet.Done-Yet-Tests";
 				PRODUCT_NAME = "$(TARGET_NAME)";
@@ -580,8 +574,8 @@
 				GENERATE_INFOPLIST_FILE = YES;
 				INFOPLIST_FILE = DoneYetWidget/Info.plist;
 				INFOPLIST_KEY_CFBundleDisplayName = "Done Yet?";
-				INFOPLIST_KEY_UIAppFonts = "Fonts/InstrumentSans.ttf Fonts/FiraMono-Regular.ttf Fonts/FiraMono-Medium.ttf Fonts/FiraMono-Bold.ttf";
-				IPHONEOS_DEPLOYMENT_TARGET = 26.5;
+				INFOPLIST_KEY_UIAppFonts = "Fonts/Schoolbell-Regular.ttf";
+				IPHONEOS_DEPLOYMENT_TARGET = 27.0;
 				LD_RUNPATH_SEARCH_PATHS = (
 					"$(inherited)",
 					"@executable_path/Frameworks",
@@ -592,7 +586,6 @@
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				SKIP_INSTALL = YES;
 				SWIFT_APPROACHABLE_CONCURRENCY = YES;
-				SWIFT_DEFAULT_ACTOR_ISOLATION = MainActor;
 				SWIFT_EMIT_LOC_STRINGS = YES;
 				SWIFT_UPCOMING_FEATURE_MEMBER_IMPORT_VISIBILITY = YES;
 				SWIFT_VERSION = 5.0;
@@ -610,8 +603,8 @@
 				GENERATE_INFOPLIST_FILE = YES;
 				INFOPLIST_FILE = DoneYetWidget/Info.plist;
 				INFOPLIST_KEY_CFBundleDisplayName = "Done Yet?";
-				INFOPLIST_KEY_UIAppFonts = "Fonts/InstrumentSans.ttf Fonts/FiraMono-Regular.ttf Fonts/FiraMono-Medium.ttf Fonts/FiraMono-Bold.ttf";
-				IPHONEOS_DEPLOYMENT_TARGET = 26.5;
+				INFOPLIST_KEY_UIAppFonts = "Fonts/Schoolbell-Regular.ttf";
+				IPHONEOS_DEPLOYMENT_TARGET = 27.0;
 				LD_RUNPATH_SEARCH_PATHS = (
 					"$(inherited)",
 					"@executable_path/Frameworks",
@@ -622,7 +615,6 @@
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				SKIP_INSTALL = YES;
 				SWIFT_APPROACHABLE_CONCURRENCY = YES;
-				SWIFT_DEFAULT_ACTOR_ISOLATION = MainActor;
 				SWIFT_EMIT_LOC_STRINGS = YES;
 				SWIFT_UPCOMING_FEATURE_MEMBER_IMPORT_VISIBILITY = YES;
 				SWIFT_VERSION = 5.0;
@@ -670,6 +662,25 @@
 			defaultConfigurationName = Release;
 		};
 /* End XCConfigurationList section */
+
+/* Begin XCRemoteSwiftPackageReference section */
+		6087DC3182B3EF6BCAB49665 /* XCRemoteSwiftPackageReference "supabase-swift" */ = {
+			isa = XCRemoteSwiftPackageReference;
+			repositoryURL = "https://github.com/supabase/supabase-swift";
+			requirement = {
+				kind = upToNextMajorVersion;
+				minimumVersion = 2.0.0;
+			};
+		};
+/* End XCRemoteSwiftPackageReference section */
+
+/* Begin XCSwiftPackageProductDependency section */
+		C446B317E4BBB6E045D76575 /* Supabase */ = {
+			isa = XCSwiftPackageProductDependency;
+			package = 6087DC3182B3EF6BCAB49665 /* XCRemoteSwiftPackageReference "supabase-swift" */;
+			productName = Supabase;
+		};
+/* End XCSwiftPackageProductDependency section */
 	};
 	rootObject = EC795BBD302F257E00358028 /* Project object */;
 }

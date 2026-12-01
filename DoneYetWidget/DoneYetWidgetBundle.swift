@@ -6,5 +6,6 @@ import WidgetKit
 struct DoneYetWidgetBundle: WidgetBundle {
     var body: some Widget {
         DoneYetReminderWidget()
+        AddReminderControl()
     }
 }

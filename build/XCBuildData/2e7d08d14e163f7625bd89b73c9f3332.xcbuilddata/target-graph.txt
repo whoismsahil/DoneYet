@@ -1,2 +1,0 @@
-Target dependency graph (1 target)
-Target 'DoneYetWidgetExtension' in project 'Done Yet?' (no dependencies)

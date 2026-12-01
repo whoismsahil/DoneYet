@@ -2,75 +2,69 @@ import SwiftData
 import SwiftUI
 
 struct HomeView: View {
-    @Environment(\.modelContext) private var modelContext
     @Environment(\.scenePhase) private var scenePhase
-    @Environment(NotificationService.self) private var notificationService
-    @Environment(PurchaseService.self) private var purchaseService
     @Environment(AppNavigation.self) private var navigation
     @Environment(AppToastBanner.self) private var toast
     @State private var viewModel = HomeViewModel()
-    @State private var showingPaywall = false
     @State private var pendingDelete: Reminder?
+    @State private var searchText = ""
+    @State private var isSearchVisible = false
+    @State private var showingGroups = false
 
-    private var reminderService: ReminderService {
-        ReminderService(
-            modelContext: modelContext,
-            notificationService: notificationService
-        )
+    private var allReminders: [Reminder] {
+        viewModel.reminders + viewModel.pausedReminders
     }
 
     var body: some View {
         NavigationStack {
-            Group {
-                if !viewModel.hasAnyReminders {
-                    ContentUnavailableView {
-                        Label("No reminders", systemImage: "list.bullet")
-                    } description: {
-                        Text("Add a reminder.")
-                    }
-                } else {
-                    reminderList
+            // The title stays put; only the list below it scrolls.
+            VStack(spacing: 0) {
+                ScreenTitle(title: "reminders", count: allReminders.count) {
+                    withAnimation(.snappy) { isSearchVisible = true }
                 }
+                // A system toolbar item here floats alone with nothing else in the nav bar to
+                // sit beside, since the title itself is this custom view, not the real one — an
+                // inline overlay keeps it level with the title's own text instead.
+                .overlay(alignment: .leading) {
+                    Button {
+                        showingGroups = true
+                    } label: {
+                        // Same hand-drawn icon as the Today tab's list-mode toggle, so "list" means
+                        // the same glyph everywhere in the app. Standalone, no card/circle behind
+                        // it — just the icon, at a size that reads clearly next to the title.
+                        Image("ModeList")
+                            .resizable()
+                            .scaledToFit()
+                            .frame(width: 26, height: 26)
+                            .foregroundStyle(AppColors.textPrimary)
+                            .frame(width: 44, height: 44)
+                            .contentShape(Rectangle())
+                    }
+                    .padding(.leading, AppLayout.sideMargin)
+                    .accessibilityLabel("Lists")
+                }
+                reminderList
             }
+            .readableColumn()
             .background(AppColors.pageBackground)
-            .navigationTitle("Reminders")
-            .navigationBarTitleDisplayMode(.large)
-            .toolbarBackground(AppColors.pageBackground, for: .navigationBar)
-            .toolbar {
-                ToolbarItem(placement: .topBarLeading) {
-                    Button {
-                        navigation.openSearch()
-                    } label: {
-                        Image(systemName: "magnifyingglass")
-                    }
-                    .accessibilityLabel("Search")
-                }
-                ToolbarItem(placement: .topBarTrailing) {
-                    Button {
-                        let activeCount = viewModel.reminders.count + viewModel.pausedReminders.count
-                        if purchaseService.canCreateReminder(currentCount: activeCount) {
-                            navigation.editorMode = .add
-                        } else {
-                            showingPaywall = true
-                        }
-                    } label: {
-                        Image(systemName: "plus")
-                    }
-                    .accessibilityLabel("Add Reminder")
-                }
-            }
-            .sheet(isPresented: $showingPaywall) {
-                ProPaywallView(
-                    purchaseService: purchaseService,
-                    message: "The free plan includes \(ProLimits.freeReminderLimit) reminders."
-                )
+            .toolbarTitleDisplayMode(.inline)
+            .sheet(isPresented: $showingGroups) {
+                GroupListSheet()
+                    .onDisappear { reloadReminders() }
             }
             .onAppear {
-                ReminderChangeNotifier.startObserving()
                 reloadReminders()
             }
             .onReceive(NotificationCenter.default.publisher(for: ReminderChangeNotifier.localName)) { _ in
+                // Every tab's view is kept alive by the TabView, so without this check a single
+                // completion anywhere reloaded all four tabs' data at once, regardless of which
+                // one was actually visible — a real contributor to on-device lag. Tabs catch up
+                // via the selectedTab change below instead of reloading while off-screen.
+                guard navigation.selectedTab == .reminders else { return }
                 reloadReminders()
+            }
+            .onChange(of: navigation.selectedTab) { _, newTab in
+                if newTab == .reminders { reloadReminders() }
             }
             .onChange(of: scenePhase) { _, newPhase in
                 guard newPhase == .active else { return }
@@ -83,178 +77,138 @@ struct HomeView: View {
                     Text(errorMessage)
                 }
             }
-            .alert(
-                "Delete this reminder?",
-                isPresented: pendingDeleteBinding,
-                presenting: pendingDelete
-            ) { reminder in
-                Button("Delete", role: .destructive) {
-                    confirmDelete(reminder)
-                }
-                Button("Cancel", role: .cancel) {
-                    pendingDelete = nil
-                }
-            } message: { reminder in
-                Text("Are you sure you want to delete “\(reminder.title)”? It will be moved to History.")
+            .deleteReminderConfirmation($pendingDelete) { reminder in
+                viewModel.delete(reminder)
+                toast.show("Deleted")
             }
         }
     }
 
-    private var filterTabs: some View {
-        ScrollView(.horizontal, showsIndicators: false) {
-            HStack(spacing: 2) {
-                ForEach(viewModel.availableFilters) { filter in
-                    let isSelected = viewModel.filter == filter
-                    Button {
-                        viewModel.filter = filter
-                    } label: {
-                        Text(filter.title)
-                            .font(.system(size: 14, weight: isSelected ? .medium : .regular))
-                            .foregroundStyle(isSelected ? AppColors.textPrimary : AppColors.textSecondary)
-                            .padding(.horizontal, 10)
-                            .padding(.vertical, 6)
-                            .background(isSelected ? AppColors.hover : Color.clear, in: RoundedRectangle(cornerRadius: 6, style: .continuous))
-                    }
-                    .buttonStyle(.plain)
-                    .accessibilityAddTraits(isSelected ? .isSelected : [])
-                }
-            }
-            .padding(.horizontal, 4)
-            .padding(.vertical, 4)
+    private struct GroupSection: Identifiable {
+        let id: UUID?
+        let title: String
+        let colorHex: UInt32?
+        let reminders: [Reminder]
+    }
+
+    /// Reminders split into their lists, in list order, with a "Done Yet?" section up front for
+    /// anything unassigned. Only computed once at least one list exists — otherwise the view
+    /// stays flat, same as before this feature existed.
+    private func sections(in matches: [Reminder]) -> [GroupSection] {
+        var result: [GroupSection] = []
+        let ungrouped = matches.filter { $0.group == nil }
+        if !ungrouped.isEmpty {
+            result.append(GroupSection(id: nil, title: "Done Yet?", colorHex: nil, reminders: ungrouped))
         }
-        .accessibilityLabel("Filter reminders")
+        result += viewModel.groups.compactMap { group -> GroupSection? in
+            let items = matches.filter { $0.group?.id == group.id }
+            guard !items.isEmpty else { return nil }
+            return GroupSection(id: group.id, title: group.name, colorHex: group.colorHex, reminders: items)
+        }
+        return result
     }
 
     private var reminderList: some View {
         List {
-            if !viewModel.availableFilters.isEmpty {
-                Section {
-                    filterTabs
-                        .listRowInsets(EdgeInsets(top: 4, leading: 8, bottom: 4, trailing: 8))
+            if isSearchVisible {
+                HandSearchField(text: $searchText, prompt: "Search reminders")
+                    .searchFieldRow()
+            }
+
+            let matches = allReminders.filter { $0.title.matchesSearch(searchText) }
+            if viewModel.hasAnyReminders, matches.isEmpty {
+                NoMatchesRow(text: "No reminders match “\(searchText)”.")
+            }
+
+            if viewModel.groups.isEmpty {
+                ForEach(matches, id: \.id) { reminder in
+                    reminderRow(reminder)
+                }
+            } else {
+                // Plain rows, not a real `Section` — a `List` section header pins to the top
+                // while its rows scroll underneath it, which read as a stray floating bar; this
+                // way the header scrolls away with its own reminders like everything else.
+                ForEach(sections(in: matches)) { section in
+                    sectionHeader(section)
                         .listRowBackground(Color.clear)
                         .listRowSeparator(.hidden)
-                }
-            }
-
-            if !viewModel.hasVisibleReminders {
-                ContentUnavailableView(
-                    "No matching reminders",
-                    systemImage: "line.3.horizontal.decrease.circle",
-                    description: Text("Nothing in \(viewModel.filter.title.lowercased()).")
-                )
-                .listRowSeparator(.hidden)
-                .listRowBackground(Color.clear)
-            } else {
-                if !viewModel.filteredActiveReminders.isEmpty {
-                    Section {
-                        ForEach(viewModel.filteredActiveReminders, id: \.id) { reminder in
-                            reminderRow(reminder, isPaused: false)
-                        }
-                    }
-                }
-
-                if !viewModel.filteredPausedReminders.isEmpty {
-                    Section("Paused") {
-                        ForEach(viewModel.filteredPausedReminders, id: \.id) { reminder in
-                            reminderRow(reminder, isPaused: true)
-                        }
+                        .listRowInsets(EdgeInsets(top: 0, leading: AppLayout.sideMargin, bottom: 0, trailing: AppLayout.sideMargin))
+                    ForEach(section.reminders, id: \.id) { reminder in
+                        reminderRow(reminder)
                     }
                 }
             }
         }
-        .listStyle(.insetGrouped)
+        .listStyle(.plain)
+        .contentMargins(.top, 0, for: .scrollContent)
         .scrollContentBackground(.hidden)
-        .background(AppColors.pageBackground)
+        .contentMargins(.bottom, AppLayout.floatingButtonClearance, for: .scrollContent)
+        .pullToSearch(isVisible: $isSearchVisible, text: searchText)
+        .overlay {
+            if !viewModel.hasAnyReminders && !isSearchVisible {
+                WindEmptyState()
+            }
+        }
     }
 
-    private func reminderRow(_ reminder: Reminder, isPaused: Bool) -> some View {
-        ReminderRow(
-            reminder: reminder,
-            isPaused: isPaused,
-            onEdit: { navigation.editorMode = .edit(reminder) },
-            onComplete: (!isPaused && reminder.isPending()) ? { complete(reminder) } : nil
+    private func sectionHeader(_ section: GroupSection) -> some View {
+        HStack(spacing: 8) {
+            if let colorHex = section.colorHex {
+                Circle()
+                    .fill(Self.color(colorHex))
+                    .frame(width: 10, height: 10)
+            }
+            Text(section.title.lowercased())
+                .font(HandFont.title)
+                .foregroundStyle(AppColors.textPrimary)
+            Text("(\(section.reminders.count))")
+                .font(HandFont.meta)
+                .foregroundStyle(AppColors.textSecondary)
+            Spacer(minLength: 0)
+        }
+        .padding(.top, 24)
+        // Each row already contributes 8pt of its own top padding below this header, so 8pt
+        // here brings the header-to-first-reminder gap to the requested 16pt total.
+        .padding(.bottom, 8)
+    }
+
+    private static func color(_ hex: UInt32) -> Color {
+        Color(
+            red: Double((hex >> 16) & 0xFF) / 255,
+            green: Double((hex >> 8) & 0xFF) / 255,
+            blue: Double(hex & 0xFF) / 255
         )
-        .swipeActions(edge: .trailing, allowsFullSwipe: false) {
-            Button {
-                pendingDelete = reminder
-            } label: {
-                Label("Delete", systemImage: "trash.fill")
-            }
-            .tint(.red)
+    }
 
-            Button {
-                navigation.editorMode = .edit(reminder)
-            } label: {
-                Label("Edit", systemImage: "pencil")
-            }
-            .tint(.blue)
-
-            if isPaused {
-                Button {
-                    viewModel.resume(reminder, using: reminderService)
-                    toast.show("Resumed")
-                } label: {
-                    Label("Resume", systemImage: "play.fill")
+    private func reminderRow(_ reminder: Reminder) -> some View {
+        HandReminderRow(
+            title: reminder.title,
+            subtitle: reminder.scheduleLine(),
+            isDone: reminder.state() == .done,
+            onComplete: reminder.canComplete() ? { complete(reminder) } : nil
+        )
+        .handListRow()
+        .reminderActions(
+            reminder,
+            onEdit: { navigation.editorMode = .edit($0) },
+            onComplete: reminder.canComplete() ? { complete($0) } : nil,
+            onPauseToggle: { reminder in
+                // The row itself re-renders paused/active right away, so a toast here would
+                // just repeat what's already visible.
+                if reminder.isPaused {
+                    viewModel.resume(reminder)
+                } else {
+                    viewModel.pause(reminder)
                 }
-                .tint(.green)
-            } else if reminder.repeats {
-                Button {
-                    viewModel.pause(reminder, using: reminderService)
-                    toast.show("Paused")
-                } label: {
-                    Label("Pause", systemImage: "pause.fill")
-                }
-                .tint(.orange)
-            }
-        }
-        .contextMenu {
-            Button("Edit") {
-                navigation.editorMode = .edit(reminder)
-            }
-            if !isPaused, reminder.isPending() {
-                Button("Mark Complete") {
-                    complete(reminder)
-                }
-            }
-            if isPaused {
-                Button("Resume") {
-                    viewModel.resume(reminder, using: reminderService)
-                    toast.show("Resumed")
-                }
-            } else if reminder.repeats {
-                Button("Pause") {
-                    viewModel.pause(reminder, using: reminderService)
-                    toast.show("Paused")
-                }
-            }
-            Button("Delete", role: .destructive) {
-                pendingDelete = reminder
-            }
-        }
+            },
+            onDelete: { pendingDelete = $0 }
+        )
     }
 
     private func complete(_ reminder: Reminder) {
-        let repeats = reminder.repeats
-        viewModel.complete(reminder, using: reminderService)
-
-        if repeats {
-            toast.show(reminder.repeatingCompletionToast())
-        } else {
-            toast.show("Moved to History")
+        if let message = viewModel.complete(reminder) {
+            toast.show(message)
         }
-    }
-
-    private func confirmDelete(_ reminder: Reminder) {
-        viewModel.delete(reminder, using: reminderService)
-        pendingDelete = nil
-        toast.show("Deleted")
-    }
-
-    private var pendingDeleteBinding: Binding<Bool> {
-        Binding(
-            get: { pendingDelete != nil },
-            set: { if !$0 { pendingDelete = nil } }
-        )
     }
 
     private var errorBinding: Binding<Bool> {
@@ -265,77 +219,7 @@ struct HomeView: View {
     }
 
     private func reloadReminders() {
-        viewModel.loadReminders(using: reminderService)
-    }
-}
-
-private struct ReminderRow: View {
-    let reminder: Reminder
-    var isPaused = false
-    let onEdit: () -> Void
-    var onComplete: (() -> Void)?
-
-    var body: some View {
-        HStack(alignment: .top, spacing: 12) {
-            Group {
-                if let emoji = ReminderEmojiStyle.normalized(reminder.iconEmoji) {
-                    Text(emoji)
-                        .font(.system(size: 22))
-                        .frame(width: 28, height: 28)
-                } else {
-                    RoundedRectangle(cornerRadius: 6, style: .continuous)
-                        .fill(AppColors.hover)
-                        .frame(width: 28, height: 28)
-                }
-            }
-
-            VStack(alignment: .leading, spacing: 14) {
-                Button(action: onEdit) {
-                    VStack(alignment: .leading, spacing: 4) {
-                        Text(reminder.title)
-                            .font(.system(size: 16, weight: .medium))
-                            .foregroundStyle(AppColors.textPrimary)
-                            .multilineTextAlignment(.leading)
-
-                        Text(reminder.metadataLine)
-                            .font(.system(size: 13))
-                            .foregroundStyle(AppColors.textSecondary)
-
-                        if isPaused {
-                            Text("Paused")
-                                .font(.system(size: 13))
-                                .foregroundStyle(AppColors.textSecondary)
-                        } else if reminder.repeats, !reminder.isPending(), let nextSummary = reminder.nextOccurrenceSummary() {
-                            Text("Next \(nextSummary)")
-                                .font(.system(size: 13))
-                                .foregroundStyle(AppColors.textSecondary)
-                        }
-                    }
-                    .frame(maxWidth: .infinity, alignment: .leading)
-                    .contentShape(Rectangle())
-                }
-                .buttonStyle(.plain)
-
-                if let onComplete {
-                    Button(action: onComplete) {
-                        Text(reminder.completionButtonText)
-                            .font(.system(size: 13, weight: .semibold))
-                            .foregroundStyle(AppColors.accent)
-                            .padding(.horizontal, 10)
-                            .padding(.vertical, 6)
-                            .background(AppColors.accent.opacity(0.12), in: RoundedRectangle(cornerRadius: 6, style: .continuous))
-                    }
-                    .buttonStyle(.plain)
-                    .padding(.top, 2)
-                    .accessibilityLabel(reminder.completionButtonText)
-                }
-            }
-            .frame(maxWidth: .infinity, alignment: .leading)
-        }
-        .padding(.vertical, 6)
-        .listRowBackground(AppColors.cardBackground)
-        .accessibilityElement(children: .contain)
-        .accessibilityLabel("\(reminder.title), \(reminder.metadataLine)")
+        viewModel.loadReminders()
     }
 }
 

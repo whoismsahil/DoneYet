@@ -1,28 +1,25 @@
 import Foundation
 
 extension WidgetReminder {
-    static func from(reminder: Reminder, recurrenceService: RecurrenceService = RecurrenceService()) -> WidgetReminder {
-        let isPending = recurrenceService.isPending(reminder: reminder)
-        let status: WidgetReminderStatus = isPending ? .pending : .completed
-        let completedText = isPending ? nil : reminder.completedDisplayText
-        let emoji = ReminderEmojiStyle.normalized(reminder.iconEmoji)
-        let palette = ReminderEmojiStyle.palette(for: emoji)
+    /// What the widget shows for `reminder` at `date`.
+    @MainActor
+    init(reminder: Reminder, at date: Date) {
+        // A paused reminder shows no button and no schedule.
+        let state: ReminderState = reminder.isPaused ? .upcoming : reminder.state(at: date)
 
-        return WidgetReminder(
+        self.init(
             id: reminder.id,
             title: reminder.displayTitle,
             pickerLabel: reminder.title,
             buttonText: reminder.completionButtonText,
-            status: status,
-            completedDisplayText: completedText,
-            nextOccurrence: reminder.nextOccurrence,
-            repeatType: reminder.resolvedRepeatType,
+            status: state == .done ? .completed : .pending,
+            completedDisplayText: reminder.completedDisplayText,
+            // Nothing comes next for a paused reminder or a completed one-time reminder.
+            nextOccurrence: reminder.isPaused || (!reminder.repeats && state == .done) ? nil : reminder.nextOccurrence,
+            repeatType: reminder.repeatType,
             hasScheduledDate: reminder.hasScheduledDate,
-            showsUpcomingSchedule: reminder.isUpcomingNeverSchedule,
-            iconEmoji: emoji,
-            showsIconOnWidget: reminder.showsIconOnWidget,
-            accentHex: palette?.backgroundHex,
-            textHex: palette?.textHex
+            showsUpcomingSchedule: state == .upcoming,
+            isPaused: reminder.isPaused
         )
     }
 }

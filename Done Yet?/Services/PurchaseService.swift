@@ -130,6 +130,13 @@ final class PurchaseService {
     }
 
     init() {
+        // Renewals, Ask to Buy approvals and purchases on other devices arrive here.
+        Task { [weak self] in
+            for await update in Transaction.updates {
+                if case .verified(let transaction) = update { await transaction.finish() }
+                await self?.updatePurchased()
+            }
+        }
         Task { await refresh() }
     }
 
@@ -139,11 +146,12 @@ final class PurchaseService {
 
         do {
             products = try await Product.products(for: ProProductID.all)
-            await updatePurchased()
             lastErrorMessage = nil
         } catch {
             lastErrorMessage = error.localizedDescription
         }
+        // Entitlements are cached on device, so Pro still unlocks when the store can't be reached.
+        await updatePurchased()
     }
 
     func price(for plan: ProPlan) -> String {
@@ -214,17 +222,18 @@ final class PurchaseService {
         isPro || currentCount < ProLimits.freeReminderLimit
     }
 
-    func canUsePremiumTheme(_ theme: WidgetTheme) -> Bool {
-        isPro || !theme.isPremium
-    }
-
     func canUsePremiumPet(_ pet: WidgetPet) -> Bool {
         isPro || !pet.isPremium
     }
 
-    var canUseReminderEmoji: Bool {
-        !ProLimits.enforceLimits || isPro
+    func canUseAppIcon(_ icon: AppIconOption) -> Bool {
+        isPro || !icon.isPremium
     }
+
+    func canUseAccent(_ accent: AccentOption) -> Bool {
+        isPro || !accent.isPremium
+    }
+
 
     private func openSubscriptionsURL() {
         guard let url = URL(string: "https://apps.apple.com/account/subscriptions") else { return }
