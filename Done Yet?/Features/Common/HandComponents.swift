@@ -147,12 +147,20 @@ struct HandReminderRow: View {
         Task { @MainActor in
             try? await Task.sleep(nanoseconds: 950_000_000)
             callback?()
+            // A completed repeating reminder stays in the list (struck through), and a failed
+            // save leaves it open: either way the same row is still here and must not stay hidden.
+            strikethroughProgress = 0
+            withAnimation(.easeOut(duration: 0.2)) {
+                isCompleting = false
+                rowOpacity = 1
+            }
         }
     }
 }
 
 /// Centered empty state with animated wind icon, used on every tab that can be empty.
 struct WindEmptyState: View {
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     var message: String = "it's a bit dry here.\nadd some reminders by tapping the + icon"
     @State private var floatOffset: CGFloat = 0
     @State private var rotation: Double = 0
@@ -167,6 +175,7 @@ struct WindEmptyState: View {
                 .offset(y: floatOffset)
                 .rotationEffect(.degrees(rotation))
                 .onAppear {
+                    guard !reduceMotion else { return }
                     withAnimation(.easeInOut(duration: 2.8).repeatForever(autoreverses: true)) {
                         floatOffset = -10
                     }
@@ -311,21 +320,50 @@ extension View {
     }
 
     /// Asks before deleting; History keeps past completions either way.
+    /// On iPad an action sheet hangs off the view it's attached to, which here is the whole screen,
+    /// so it asks with a centred alert there instead.
+    @ViewBuilder
     func deleteReminderConfirmation(_ reminder: Binding<Reminder?>, onConfirm: @escaping (Reminder) -> Void) -> some View {
-        confirmationDialog(
-            "Delete this reminder?",
-            isPresented: Binding(get: { reminder.wrappedValue != nil }, set: { if !$0 { reminder.wrappedValue = nil } }),
-            titleVisibility: .visible,
-            presenting: reminder.wrappedValue
-        ) { item in
-            Button("Delete", role: .destructive) {
-                onConfirm(item)
-                reminder.wrappedValue = nil
+        let isPresented = Binding(get: { reminder.wrappedValue != nil }, set: { if !$0 { reminder.wrappedValue = nil } })
+        let actions = { (item: Reminder) in
+            Group {
+                Button("Delete", role: .destructive) {
+                    onConfirm(item)
+                    reminder.wrappedValue = nil
+                }
+                Button("Cancel", role: .cancel) { reminder.wrappedValue = nil }
             }
-            Button("Cancel", role: .cancel) { reminder.wrappedValue = nil }
-        } message: { item in
+        }
+        let message = { (item: Reminder) in
             Text("“\(item.title)” will be deleted. Past completions stay in History.")
         }
+        if UIDevice.current.userInterfaceIdiom == .pad {
+            alert("Delete this reminder?", isPresented: isPresented, presenting: reminder.wrappedValue,
+                  actions: actions, message: message)
+        } else {
+            confirmationDialog("Delete this reminder?", isPresented: isPresented, titleVisibility: .visible,
+                               presenting: reminder.wrappedValue, actions: actions, message: message)
+        }
+    }
+}
+
+/// Keeps content to a centred column when there's room to spare both ways (a full iPad window).
+/// iPhone, in either orientation, is untouched.
+private struct ReadableColumn: ViewModifier {
+    @Environment(\.horizontalSizeClass) private var horizontal
+    @Environment(\.verticalSizeClass) private var vertical
+    let maxWidth: CGFloat
+
+    func body(content: Content) -> some View {
+        content
+            .frame(maxWidth: horizontal == .regular && vertical == .regular ? maxWidth : .infinity)
+            .frame(maxWidth: .infinity)
+    }
+}
+
+extension View {
+    func readableColumn(maxWidth: CGFloat = 700) -> some View {
+        modifier(ReadableColumn(maxWidth: maxWidth))
     }
 }
 

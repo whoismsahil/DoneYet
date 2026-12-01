@@ -37,7 +37,7 @@ struct ReminderOptionsProvider: DynamicOptionsProvider {
     }
 }
 
-/// Offers every list in "Edit Widget", for the widget's "Whole List" mode.
+/// Offers every list in "Edit Widget", for the widget's "Lists" mode.
 struct GroupOptionsProvider: DynamicOptionsProvider {
     func results() async throws -> ItemCollection<String> {
         let context = ModelContext(AppSchema.modelContainer)
@@ -56,8 +56,8 @@ enum WidgetDisplayMode: String, AppEnum {
 
     static let typeDisplayRepresentation: TypeDisplayRepresentation = "Show"
     static let caseDisplayRepresentations: [WidgetDisplayMode: DisplayRepresentation] = [
-        .reminder: "Single Reminder",
-        .list: "Whole List"
+        .reminder: "Reminders",
+        .list: "Lists"
     ]
 }
 

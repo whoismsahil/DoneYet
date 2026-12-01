@@ -57,9 +57,7 @@ enum WidgetPetStore {
     static let storageKey = "widget_pet"
     static let popStartKey = "widget_pet_pop_start"
 
-    private static var defaults: UserDefaults? {
-        UserDefaults(suiteName: AppGroupConstants.identifier)
-    }
+    private static let defaults = UserDefaults(suiteName: AppGroupConstants.identifier)
 
     static var current: WidgetPet {
         guard let raw = defaults?.string(forKey: storageKey) else {

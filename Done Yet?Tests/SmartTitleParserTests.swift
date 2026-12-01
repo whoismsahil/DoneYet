@@ -15,9 +15,9 @@ struct SmartTitleParserTests {
         calendar.date(from: DateComponents(year: year, month: month, day: day))!
     }
 
-    private func parse(_ text: String) -> ParsedTitle {
+    private func parse(_ text: String, lists: [SmartTitleParser.ListOption] = []) -> ParsedTitle {
         let now = calendar.date(from: DateComponents(year: 2026, month: 11, day: 16, hour: 10))!
-        return SmartTitleParser(calendar: calendar, now: now).parse(text)
+        return SmartTitleParser(calendar: calendar, now: now).parse(text, lists: lists)
     }
 
     @Test func timeWithPeriods() {
@@ -106,5 +106,38 @@ struct SmartTitleParserTests {
 
     @Test func phrasesAreListedInOrder() {
         #expect(parse("Dentist tomorrow at 3pm").phrases == ["tomorrow", "at 3pm"])
+    }
+
+    private let groceries = SmartTitleParser.ListOption(id: UUID(), name: "Groceries")
+    private let work = SmartTitleParser.ListOption(id: UUID(), name: "Work")
+
+    @Test func listNameIsMatchedAndRemoved() {
+        let result = parse("Buy milk in Groceries", lists: [groceries, work])
+        #expect(result.title == "Buy milk")
+        #expect(result.groupID == groceries.id)
+    }
+
+    @Test func listNameWorksWithScheduleWords() {
+        let result = parse("Call mom tomorrow at 4pm in Work", lists: [groceries, work])
+        #expect(result.title == "Call mom")
+        #expect(result.groupID == work.id)
+        #expect(result.day == day(2026, 11, 17))
+        #expect(result.hour == 16)
+    }
+
+    @Test func unknownListNameIsLeftAsText() {
+        let result = parse("Buy milk in Pantry", lists: [groceries, work])
+        #expect(result.groupID == nil)
+        #expect(result.title == "Buy milk in Pantry")
+    }
+
+    @Test func numericInPhraseIsNotMistakenForAList() {
+        #expect(parse("Pay rent in 3 days", lists: [groceries, work]).groupID == nil)
+    }
+
+    @Test func longerListNameWinsOverAPrefixMatch() {
+        let trips = SmartTitleParser.ListOption(id: UUID(), name: "Work Trips")
+        let result = parse("Book flight in Work Trips", lists: [work, trips])
+        #expect(result.groupID == trips.id)
     }
 }

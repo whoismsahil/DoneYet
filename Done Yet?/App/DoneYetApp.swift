@@ -55,6 +55,10 @@ private struct AppRootView: View {
 
     @AppStorage(AccentOption.storageKey, store: AccentOption.store) private var accent = AccentOption.tangerine.rawValue
 
+    private var isPad: Bool {
+        UIDevice.current.userInterfaceIdiom == .pad
+    }
+
     var body: some View {
         @Bindable var navigation = navigation
         RootView()
@@ -63,8 +67,11 @@ private struct AppRootView: View {
             // The real status bar is always drawn above app content, in its own system layer, so
             // FakeStatusBar can only look right once this actually hides it rather than painting
             // over it.
-            .statusBarHidden(true)
-            .overlay(alignment: .top) { FakeStatusBar() }
+            // Not on iPad: its resizable windows put their controls where the drawn time would go.
+            .statusBarHidden(!isPad)
+            .overlay(alignment: .top) {
+                if !isPad { FakeStatusBar() }
+            }
             .environment(notificationService)
             .environment(appearanceManager)
             .environment(petManager)
@@ -111,6 +118,8 @@ private struct AppRootView: View {
                 .presentationBackground(AppColors.pageBackground)
             }
             .onChange(of: scenePhase, initial: true) { _, newPhase in
+                // Leaving the app: the badge should match what has been missed by now.
+                if newPhase == .background { ReminderService().refreshNotifications() }
                 guard newPhase == .active else { return }
                 // Catch up on time passing while the app was closed (missed occurrences,
                 // permission changes in Settings, History entries past their 24-hour window).

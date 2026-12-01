@@ -111,12 +111,8 @@ extension Reminder {
         components.hour = hour
         components.minute = minute
 
-        let calendar = Calendar.current
-        guard let date = calendar.date(from: components) else { return nil }
-
-        let formatter = DateFormatter()
-        formatter.timeStyle = .short
-        return formatter.string(from: date)
+        guard let date = Calendar.current.date(from: components) else { return nil }
+        return date.formatted(date: .omitted, time: .shortened)
     }
 
     var repeatSummary: String {

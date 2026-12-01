@@ -14,6 +14,8 @@ struct ParsedTitle: Equatable {
     var weekdays: Set<Int> = []
     /// For "every N days".
     var interval: Int?
+    /// The list named in the title ("... in Groceries"), matched against a list passed to `parse`.
+    var groupID: UUID?
     /// The phrases that were understood, in the order they appear.
     var phrases: [String] = []
 
@@ -22,10 +24,17 @@ struct ParsedTitle: Equatable {
     }
 }
 
-/// Reads dates, times and repeats out of a reminder title. English only; first match of each
-/// kind wins. Repeats are read first, then days, then times, so "every monday" isn't also read
-/// as "monday" and a year like 2026 isn't read as a time.
+/// Reads dates, times, repeats and a list name out of a reminder title. English only; first match
+/// of each kind wins. The list is read first (so a list named like a weekday or month doesn't
+/// confuse the rest), then repeats, then days, then times, so "every monday" isn't also read as
+/// "monday" and a year like 2026 isn't read as a time.
 struct SmartTitleParser {
+    /// A list `parse` can match against, e.g. "milk in Groceries" → that list's id.
+    struct ListOption {
+        let id: UUID
+        let name: String
+    }
+
     let calendar: Calendar
     let now: Date
 
@@ -34,10 +43,11 @@ struct SmartTitleParser {
         self.now = now
     }
 
-    func parse(_ text: String) -> ParsedTitle {
+    func parse(_ text: String, lists: [ListOption] = []) -> ParsedTitle {
         var scan = Scan(text: text)
         var result = ParsedTitle(title: text)
 
+        readList(&scan, into: &result, lists: lists)
         readRepeat(&scan, into: &result)
         readDay(&scan, into: &result)
         readTime(&scan, into: &result)
@@ -45,6 +55,19 @@ struct SmartTitleParser {
         result.title = scan.remainder
         result.phrases = scan.matches.sorted { $0.range.lowerBound < $1.range.lowerBound }.map(\.phrase)
         return result
+    }
+
+    // MARK: - List
+
+    /// Longest names first, so "Work Trips" wins over a shorter "Work" that's also a list.
+    private func readList(_ scan: inout Scan, into result: inout ParsedTitle, lists: [ListOption]) {
+        for list in lists.sorted(by: { $0.name.count > $1.name.count }) where !list.name.isEmpty {
+            let escaped = NSRegularExpression.escapedPattern(for: list.name)
+            if scan.take(#"\b(?:in|to|under)\s+(?:the\s+)?\#(escaped)(?:\s+list)?\b"#) != nil {
+                result.groupID = list.id
+                return
+            }
+        }
     }
 
     // MARK: - Repeats

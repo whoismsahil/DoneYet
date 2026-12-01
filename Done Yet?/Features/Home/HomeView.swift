@@ -45,6 +45,7 @@ struct HomeView: View {
                 }
                 reminderList
             }
+            .readableColumn()
             .background(AppColors.pageBackground)
             .toolbarTitleDisplayMode(.inline)
             .sheet(isPresented: $showingGroups) {

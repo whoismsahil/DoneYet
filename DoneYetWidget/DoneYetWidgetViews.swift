@@ -7,15 +7,46 @@ struct DoneYetWidgetEntryView: View {
 
     let entry: DoneYetWidgetEntry
 
+    var body: some View {
+        GeometryReader { proxy in
+            DoneYetWidgetContent(entry: entry, family: family, canvas: proxy.size, fit: fit(for: proxy.size))
+        }
+        .containerBackground(for: .widget) {
+            Color(hex: entry.accent.widgetBackgroundHex)
+        }
+    }
+
+    /// iPhone widgets keep the layout exactly as designed; only iPad's shapes are refitted.
+    private func fit(for canvas: CGSize) -> WidgetFit {
+        guard UIDevice.current.userInterfaceIdiom == .pad else { return .identity }
+        let reference = switch family {
+        case .systemSmall: WidgetFit.smallReference
+        case .systemMedium: WidgetFit.mediumReference
+        default: WidgetFit.largeReference
+        }
+        return WidgetFit(reference: reference, canvas: canvas)
+    }
+}
+
+private struct DoneYetWidgetContent: View {
+    let entry: DoneYetWidgetEntry
+    let family: WidgetFamily
+    let canvas: CGSize
+    let fit: WidgetFit
+
+    private var scale: CGFloat {
+        fit.scale
+    }
+
+    private var margin: CGFloat {
+        WidgetLayout.margin * scale
+    }
+
     private var pet: WidgetPet {
         entry.pet
     }
 
-    /// A pale tint of the accent, with a deep shade of it for text, button and pet.
-    private var canvasBackground: Color {
-        Color(hex: entry.accent.widgetBackgroundHex)
-    }
-
+    /// A deep shade of the accent, for text, button and pet on its pale tint.
     private var canvasForeground: Color {
         Color(hex: entry.accent.widgetTextHex)
     }
@@ -43,9 +74,6 @@ struct DoneYetWidgetEntryView: View {
             if !entry.isListMode {
                 doneYetButtonOverlay
             }
-        }
-        .containerBackground(for: .widget) {
-            canvasBackground
         }
     }
 
@@ -83,7 +111,7 @@ struct DoneYetWidgetEntryView: View {
                     .font(AppFont.hand(nextCaptionSize))
                     .foregroundStyle(canvasForeground.opacity(0.7))
             } else {
-                let visible = Array(entry.listReminders.prefix(maxListRows))
+                let visible = Array(entry.listReminders.prefix(visibleListRows))
                 ForEach(visible) { reminder in
                     listRow(reminder)
                         .transition(.opacity.combined(with: .scale(scale: 0.85, anchor: .leading)))
@@ -99,7 +127,7 @@ struct DoneYetWidgetEntryView: View {
 
             Spacer(minLength: 0)
         }
-        .padding(WidgetLayout.margin)
+        .padding(margin)
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
         // A completed one-off reminder drops out of the list entirely on the next timeline entry
         // (see `DoneYetWidgetProvider`), so without this the row would just snap out of existence
@@ -145,12 +173,28 @@ struct DoneYetWidgetEntryView: View {
         }
     }
 
+    /// On iPad, never more rows than the widget is tall enough to show.
+    private var visibleListRows: Int {
+        guard fit != .identity else { return maxListRows }
+        func lineHeight(_ size: CGFloat) -> CGFloat {
+            UIFont(name: HandFont.name, size: size * 1.15)?.lineHeight ?? size * 1.5
+        }
+        return WidgetFit.listRows(
+            total: entry.listReminders.count,
+            cap: maxListRows,
+            // Rows may use half the bottom margin.
+            available: canvas.height - margin * 1.5 - lineHeight(titleSize) - 8,
+            rowHeight: max(listCheckmarkSize, lineHeight(listRowTitleSize)) + 8,
+            moreHeight: lineHeight(nextCaptionSize) + 2
+        )
+    }
+
     private var listCheckmarkSize: CGFloat {
-        isLargeFamily ? 22 : 18
+        (isLargeFamily ? 22 : 18) * scale
     }
 
     private var listRowTitleSize: CGFloat {
-        isLargeFamily ? 20 : 16
+        (isLargeFamily ? 20 : 16) * scale
     }
 
     /// The completion control. When the reminder is upcoming the scheduled time sits in this
@@ -173,12 +217,12 @@ struct DoneYetWidgetEntryView: View {
                 // itself (see `widgetCanvas`) exactly, so this button's actual tap region can
                 // never grow taller than that and encroach on the title — which is what let a
                 // tap on a long, wrapped title complete the reminder instead.
-                .frame(minWidth: 96, minHeight: actionSize * 2, alignment: .bottomTrailing)
+                .frame(minWidth: 96 * scale, minHeight: actionSize * 2, alignment: .bottomTrailing)
                 .contentShape(Rectangle())
             }
             .buttonStyle(.plain)
             .accessibilityLabel(reminder.showsUpcomingSchedule ? "\(reminder.buttonText), early" : reminder.buttonText)
-            .padding(WidgetLayout.margin)
+            .padding(margin)
         }
     }
 
@@ -227,7 +271,7 @@ struct DoneYetWidgetEntryView: View {
                     Circle()
                         .fill(AppColors.widgetCircle)
                         .frame(width: circleSize, height: circleSize)
-                        .position(circleCenter(for: family, width: proxy.size.width))
+                        .position(circleCenter(width: proxy.size.width))
                         .opacity((!isCompleted && !showsUpcomingSchedule) ? 1 : 0)
                         .allowsHitTesting(false)
 
@@ -279,7 +323,7 @@ struct DoneYetWidgetEntryView: View {
                                 .frame(height: actionSize * 2)
                         }
                     }
-                    .padding(WidgetLayout.margin)
+                    .padding(margin)
                     .allowsHitTesting(false)
                 }
             }
@@ -316,32 +360,33 @@ struct DoneYetWidgetEntryView: View {
     }
 
     private var petHeight: CGFloat {
-        isLargeFamily ? WidgetLayout.petHeight * WidgetLayout.petScaleLarge : WidgetLayout.petHeight
+        (isLargeFamily ? WidgetLayout.petHeight * WidgetLayout.petScaleLarge : WidgetLayout.petHeight) * scale
     }
 
     private var petTop: CGFloat {
-        switch family {
-        case .systemSmall: WidgetLayout.petTopSmall
+        let top = switch family {
         case .systemMedium: WidgetLayout.petTopMedium
         case .systemLarge, .systemExtraLarge, .systemExtraLargePortrait: WidgetLayout.petTopLarge
         default: WidgetLayout.petTopSmall
         }
+        return (top + fit.extra.height) * scale
     }
 
     private var petTrailing: CGFloat {
-        switch family {
+        let trailing = switch family {
         case .systemSmall: WidgetLayout.petTrailingSmall
         case .systemLarge, .systemExtraLarge, .systemExtraLargePortrait: WidgetLayout.petTrailingLarge
         default: WidgetLayout.petTrailingMedium
         }
+        return trailing * scale
     }
 
     private var titleCheckmarkSpacing: CGFloat {
-        isLargeFamily ? WidgetLayout.titleCheckmarkSpacingLarge : WidgetLayout.titleCheckmarkSpacing
+        (isLargeFamily ? WidgetLayout.titleCheckmarkSpacingLarge : WidgetLayout.titleCheckmarkSpacing) * scale
     }
 
     private var nextCaptionSize: CGFloat {
-        isLargeFamily ? WidgetLayout.nextCaptionSizeLarge : WidgetLayout.nextCaptionSize
+        (isLargeFamily ? WidgetLayout.nextCaptionSizeLarge : WidgetLayout.nextCaptionSize) * scale
     }
 
     /// The scheduled time's digits, sized to match the DONE YET? text.
@@ -358,23 +403,25 @@ struct DoneYetWidgetEntryView: View {
     }
 
     private var completedCheckmarkSize: CGFloat {
-        switch family {
+        let size = switch family {
         case .systemSmall: WidgetLayout.checkmarkSize
         case .systemLarge, .systemExtraLarge, .systemExtraLargePortrait: WidgetLayout.largeCheckmarkSize
         default: WidgetLayout.mediumCheckmarkSize
         }
+        return size * scale
     }
 
     private var circleSize: CGFloat {
-        isLargeFamily ? WidgetLayout.largeCircleSize : WidgetLayout.smallCircleSize
+        (isLargeFamily ? WidgetLayout.largeCircleSize : WidgetLayout.smallCircleSize) * scale
     }
 
     private var titleSize: CGFloat {
-        switch family {
+        let size = switch family {
         case .systemLarge, .systemExtraLarge, .systemExtraLargePortrait: WidgetLayout.largeTitleSize
         case .systemMedium: WidgetLayout.mediumTitleSize
         default: WidgetLayout.smallTitleSize
         }
+        return size * scale
     }
 
     /// The DONE YET? text size.
@@ -385,7 +432,7 @@ struct DoneYetWidgetEntryView: View {
         case .systemMedium: base = WidgetLayout.mediumActionSize
         default: base = WidgetLayout.smallActionSize
         }
-        return base + WidgetLayout.doneButtonExtra
+        return (base + WidgetLayout.doneButtonExtra) * scale
     }
 
     /// Large, extra large and extra large portrait all share one layout; the latter two are
@@ -394,38 +441,26 @@ struct DoneYetWidgetEntryView: View {
         family == .systemLarge || family == .systemExtraLarge || family == .systemExtraLargePortrait
     }
 
-    private func circleCenter(for family: WidgetFamily, width: CGFloat) -> CGPoint {
+    private func circleCenter(width: CGFloat) -> CGPoint {
+        // Half the circle's size as designed; `fit.point` applies the scale.
+        let radius = (isLargeFamily ? WidgetLayout.largeCircleSize : WidgetLayout.smallCircleSize) / 2
+        let largeY = WidgetLayout.largeCircleTop + radius
         switch family {
         case .systemExtraLarge:
             // Same distance from the right edge as on the large widget.
-            let largeWidth: CGFloat = 364
-            return CGPoint(
-                x: width - (largeWidth - WidgetLayout.largeCircleLeft - circleSize / 2),
-                y: WidgetLayout.largeCircleTop + circleSize / 2
-            )
+            let fromRight = WidgetFit.largeReference.width - WidgetLayout.largeCircleLeft - radius
+            return CGPoint(x: width - fromRight * scale, y: fit.point(x: 0, y: largeY).y)
         case .systemMedium:
-            return CGPoint(
-                x: WidgetLayout.mediumCircleLeft + circleSize / 2,
-                y: WidgetLayout.mediumCircleTop + circleSize / 2
-            )
+            return fit.point(x: WidgetLayout.mediumCircleLeft + radius, y: WidgetLayout.mediumCircleTop + radius)
         case .systemLarge:
-            return CGPoint(
-                x: WidgetLayout.largeCircleLeft + circleSize / 2,
-                y: WidgetLayout.largeCircleTop + circleSize / 2
-            )
+            return fit.point(x: WidgetLayout.largeCircleLeft + radius, y: largeY)
         case .systemExtraLargePortrait:
             // Same width as the large widget (extra large portrait is large, just taller), so
             // the circle sits in the same horizontal spot — shifted 200pt further down to use
             // the extra vertical room.
-            return CGPoint(
-                x: WidgetLayout.largeCircleLeft + circleSize / 2,
-                y: WidgetLayout.largeCircleTop + circleSize / 2 + 200
-            )
+            return fit.point(x: WidgetLayout.largeCircleLeft + radius, y: largeY + 200)
         default:
-            return CGPoint(
-                x: WidgetLayout.smallCircleLeft + circleSize / 2,
-                y: WidgetLayout.smallCircleTop + circleSize / 2
-            )
+            return fit.point(x: WidgetLayout.smallCircleLeft + radius, y: WidgetLayout.smallCircleTop + radius)
         }
     }
 

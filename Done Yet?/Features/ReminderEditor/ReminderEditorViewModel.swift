@@ -85,7 +85,8 @@ final class ReminderEditorViewModel {
     /// Reads the schedule out of the title and fills in whatever changed.
     func titleDidChange() {
         guard !ignoresSmartTitle else { return }
-        let new = SmartTitleParser().parse(title)
+        let listOptions = groups.map { SmartTitleParser.ListOption(id: $0.id, name: $0.name) }
+        let new = SmartTitleParser().parse(title, lists: listOptions)
         let old = parsedTitle
 
         if new.day != old.day {
@@ -114,6 +115,13 @@ final class ReminderEditorViewModel {
                 selectedWeekdays = []
             }
         }
+        if new.groupID != old.groupID {
+            if let groupID = new.groupID {
+                selectedGroupID = groupID
+            } else if old.groupID != nil {
+                selectedGroupID = nil
+            }
+        }
         parsedTitle = new
     }
 
@@ -130,6 +138,9 @@ final class ReminderEditorViewModel {
         if let type = parsedTitle.repeatType {
             parts.append(Self.repeatPhrase(type, weekdays: parsedTitle.weekdays, interval: parsedTitle.interval))
         }
+        if let groupID = parsedTitle.groupID, let group = groups.first(where: { $0.id == groupID }) {
+            parts.append(group.name)
+        }
         return parts
     }
 
@@ -144,6 +155,7 @@ final class ReminderEditorViewModel {
             repeatType = .never
             selectedWeekdays = []
         }
+        if detected.groupID != nil { selectedGroupID = nil }
         ignoresSmartTitle = true
     }
 

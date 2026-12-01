@@ -44,7 +44,9 @@ struct AddReminderIntent: AppIntent {
     @MainActor
     func perform() async throws -> some IntentResult & ProvidesDialog {
         let calendar = Calendar.current
-        let parsed = SmartTitleParser(calendar: calendar).parse(title)
+        let service = ReminderService()
+        let listOptions = (try? service.groups())?.map { SmartTitleParser.ListOption(id: $0.id, name: $0.name) } ?? []
+        let parsed = SmartTitleParser(calendar: calendar).parse(title, lists: listOptions)
         let cleanTitle = parsed.title.isEmpty ? title : parsed.title
 
         var draft = ReminderDraft(title: cleanTitle)
@@ -75,9 +77,10 @@ struct AddReminderIntent: AppIntent {
 
         if let listID, let groupID = UUID(uuidString: listID) {
             draft.groupID = groupID
+        } else if let groupID = parsed.groupID {
+            draft.groupID = groupID
         }
 
-        let service = ReminderService()
         _ = try service.create(from: draft)
         return .result(dialog: "Added “\(cleanTitle)”.")
     }

@@ -70,9 +70,8 @@ enum AccentOption: String, CaseIterable, Identifiable {
     static let storageKey = "accent_color"
 
     /// Shared with the widget, which colours itself from the accent.
-    static var store: UserDefaults {
-        UserDefaults(suiteName: AppGroupConstants.identifier) ?? .standard
-    }
+    /// Every accent colour reads this as it draws, so it's opened once rather than per lookup.
+    static let store = UserDefaults(suiteName: AppGroupConstants.identifier) ?? .standard
 
     /// The saved choice. Read when colours resolve, so a change shows on the next redraw.
     static var current: AccentOption {

@@ -80,6 +80,7 @@ struct HistoryView: View {
                 }
             }
             }
+            .readableColumn()
             .background(AppColors.pageBackground)
             .toolbarTitleDisplayMode(.inline)
             .toolbarBackground(AppColors.pageBackground, for: .navigationBar)

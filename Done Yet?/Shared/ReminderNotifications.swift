@@ -18,30 +18,43 @@ enum ReminderNotifications {
         "reminder-\(reminderID.uuidString)-nudge"
     }
 
-    /// Replaces any pending notifications for the reminder with one at `fireDate` (or none), plus
-    /// a follow-up nudge `nudgeDelay` after it.
-    @MainActor
-    static func update(for reminder: Reminder, fireDate: Date?) {
-        let center = UNUserNotificationCenter.current()
-        let identifier = requestID(for: reminder.id)
-        let nudgeIdentifier = nudgeRequestID(for: reminder.id)
-        center.removePendingNotificationRequests(withIdentifiers: [identifier, nudgeIdentifier])
-
-        guard let fireDate else { return }
-
-        center.add(request(identifier: identifier, reminder: reminder, fireDate: fireDate))
-        center.add(request(
-            identifier: nudgeIdentifier,
-            reminder: reminder,
-            fireDate: fireDate.addingTimeInterval(nudgeDelay)
-        ))
+    /// A nudge still owed for an occurrence that has already alerted. Kept apart from the next
+    /// occurrence's nudge so rescheduling doesn't drop either.
+    private nonisolated static func lateNudgeRequestID(for reminderID: UUID) -> String {
+        "reminder-\(reminderID.uuidString)-late"
     }
 
-    private static func request(identifier: String, reminder: Reminder, fireDate: Date) -> UNNotificationRequest {
+    private nonisolated static func allRequestIDs(for reminderID: UUID) -> [String] {
+        [requestID(for: reminderID), nudgeRequestID(for: reminderID), lateNudgeRequestID(for: reminderID)]
+    }
+
+    /// Replaces any pending notifications for the reminder with one at `fireDate` (or none) and a
+    /// follow-up nudge `nudgeDelay` after it. `missedDate` is an occurrence that already passed
+    /// uncompleted: its nudge is kept if it hasn't fired yet. `badge` is the app icon's number at
+    /// a given moment.
+    @MainActor
+    static func update(for reminder: Reminder, fireDate: Date?, missedDate: Date?, badge: (Date) -> Int) {
+        let center = UNUserNotificationCenter.current()
+        center.removePendingNotificationRequests(withIdentifiers: allRequestIDs(for: reminder.id))
+
+        func schedule(_ identifier: String, at date: Date) {
+            center.add(request(identifier: identifier, reminder: reminder, fireDate: date, badge: badge(date)))
+        }
+
+        if let missedDate, missedDate.addingTimeInterval(nudgeDelay) > .now {
+            schedule(lateNudgeRequestID(for: reminder.id), at: missedDate.addingTimeInterval(nudgeDelay))
+        }
+        guard let fireDate else { return }
+        schedule(requestID(for: reminder.id), at: fireDate)
+        schedule(nudgeRequestID(for: reminder.id), at: fireDate.addingTimeInterval(nudgeDelay))
+    }
+
+    private static func request(identifier: String, reminder: Reminder, fireDate: Date, badge: Int) -> UNNotificationRequest {
         let content = UNMutableNotificationContent()
         content.title = reminder.title
         content.body = reminder.completionButtonText
         content.sound = .default
+        content.badge = NSNumber(value: badge)
         content.userInfo = ["reminderID": reminder.id.uuidString]
 
         let components = Calendar.current.dateComponents([.year, .month, .day, .hour, .minute], from: fireDate)
@@ -52,7 +65,7 @@ enum ReminderNotifications {
     /// Removes pending and already-delivered notifications for the reminder, nudge included.
     nonisolated static func cancel(reminderID: UUID) {
         let center = UNUserNotificationCenter.current()
-        let identifiers = [requestID(for: reminderID), nudgeRequestID(for: reminderID)]
+        let identifiers = allRequestIDs(for: reminderID)
         center.removePendingNotificationRequests(withIdentifiers: identifiers)
         center.removeDeliveredNotifications(withIdentifiers: identifiers)
     }

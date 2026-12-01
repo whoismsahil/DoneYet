@@ -245,6 +245,8 @@ struct SettingsView: View {
                     .padding(.bottom, AppLayout.floatingButtonClearance)
                 }
             }
+            .readableColumn()
+            .background(AppColors.pageBackground)
             .toolbarTitleDisplayMode(.inline)
             .toolbarBackground(AppColors.pageBackground, for: .navigationBar)
             .scrollContentBackground(.hidden)

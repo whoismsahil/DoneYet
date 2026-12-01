@@ -40,7 +40,7 @@ struct FakeStatusBar: View {
 
 private struct TimeLabel: View {
     var body: some View {
-        TimelineView(.periodic(from: .now, by: 15)) { context in
+        TimelineView(.everyMinute) { context in
             Text(Self.formatter.string(from: context.date))
         }
     }

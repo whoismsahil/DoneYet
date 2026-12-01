@@ -22,6 +22,7 @@ struct RootView: View {
         }
         .overlay(alignment: .bottomTrailing) {
             // Today has its + in the title row, so its floating spot holds the list/calendar switcher.
+            Group {
             if navigation.selectedTab == .today {
                 ModeSwitcher(mode: $navigation.todayMode)
                     .padding(.trailing, 16)
@@ -33,6 +34,10 @@ struct RootView: View {
                     .padding(.bottom, 16)
                     .transition(.scale.combined(with: .opacity))
             }
+            }
+            // Stays at the edge of the content column rather than the far corner of an iPad.
+            .frame(maxWidth: .infinity, alignment: .trailing)
+            .readableColumn()
         }
         // One page colour behind every tab, whatever the accent.
         .background(AppColors.pageBackground.ignoresSafeArea())
@@ -42,6 +47,7 @@ struct RootView: View {
         .overlay(alignment: .bottom) {
             if let message = toast.message {
                 ProminentToastBar(message: message)
+                    .readableColumn(maxWidth: 500)
                     .padding(.bottom, 96)
                     .transition(.move(edge: .bottom).combined(with: .opacity))
             }
@@ -88,5 +94,6 @@ struct RootView: View {
         .glassEffect(.regular, in: Capsule())
         .padding(.horizontal, 16)
         .padding(.bottom, 4)
+        .readableColumn(maxWidth: 500)
     }
 }

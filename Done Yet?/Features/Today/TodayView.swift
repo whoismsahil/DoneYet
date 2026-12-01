@@ -81,6 +81,7 @@ struct TodayView: View {
                     }
                 }
             }
+            .readableColumn()
             .background(AppColors.pageBackground)
             .toolbarTitleDisplayMode(.inline)
             .onChange(of: navigation.todayMode) { _, newMode in

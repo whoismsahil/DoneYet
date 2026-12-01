@@ -44,6 +44,45 @@ enum WidgetLayout {
     static let nextCaptionOpacity: Double = 0.7
 }
 
+/// Fits the iPhone-tuned widget layout onto iPad's smaller and squarer widgets: everything is
+/// scaled down to fit, and whatever room is left over goes above and to the left, so the circle,
+/// button text and pet stay together in the bottom-right.
+struct WidgetFit: Equatable {
+    var scale: CGFloat = 1
+    /// Room beyond the iPhone-shaped layout, in unscaled points.
+    var extra: CGSize = .zero
+
+    static let identity = WidgetFit()
+
+    static let smallReference = CGSize(width: 170, height: 170)
+    static let mediumReference = CGSize(width: 364, height: 170)
+    static let largeReference = CGSize(width: 364, height: 382)
+
+    init() {}
+
+    init(reference: CGSize, canvas: CGSize) {
+        guard canvas.width > 0, canvas.height > 0 else { return }
+        scale = min(canvas.width / reference.width, canvas.height / reference.height)
+        extra = CGSize(
+            width: canvas.width / scale - reference.width,
+            height: canvas.height / scale - reference.height
+        )
+    }
+
+    /// A position in the iPhone-shaped layout, moved onto this canvas.
+    func point(x: CGFloat, y: CGFloat) -> CGPoint {
+        CGPoint(x: (x + extra.width) * scale, y: (y + extra.height) * scale)
+    }
+
+    /// How many list rows fit, keeping room for "+N more" only when something is left out.
+    static func listRows(total: Int, cap: Int, available: CGFloat, rowHeight: CGFloat, moreHeight: CGFloat) -> Int {
+        let all = min(total, cap)
+        if all == total, CGFloat(all) * rowHeight <= available { return all }
+        let fitting = Int((available - moreHeight) / rowHeight)
+        return max(1, min(cap, fitting))
+    }
+}
+
 struct WidgetFace: View {
     enum Style {
         case small
