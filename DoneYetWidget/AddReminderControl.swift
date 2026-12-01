@@ -9,7 +9,7 @@ struct AddReminderControl: ControlWidget {
     var body: some ControlWidgetConfiguration {
         StaticControlConfiguration(kind: AppGroupConstants.addReminderControlKind) {
             ControlWidgetButton(action: OpenAddReminderIntent()) {
-                Label("New Reminder", systemImage: "plus")
+                Label("New Reminder", systemImage: "square.and.pencil")
             }
         }
         .displayName("New Reminder")

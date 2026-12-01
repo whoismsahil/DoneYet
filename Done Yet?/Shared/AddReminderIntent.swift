@@ -21,7 +21,7 @@ struct AddReminderIntent: AppIntent {
     )
     static let openAppWhenRun = false
 
-    @Parameter(title: "Title")
+    @Parameter(title: "Title", requestValueDialog: "What's the reminder?")
     var title: String
 
     @Parameter(title: "List", optionsProvider: ReminderListOptionsProvider())
