@@ -138,9 +138,6 @@ final class ReminderEditorViewModel {
         if let type = parsedTitle.repeatType {
             parts.append(Self.repeatPhrase(type, weekdays: parsedTitle.weekdays, interval: parsedTitle.interval))
         }
-        if let groupID = parsedTitle.groupID, let group = groups.first(where: { $0.id == groupID }) {
-            parts.append(group.name)
-        }
         return parts
     }
 
@@ -210,7 +207,12 @@ final class ReminderEditorViewModel {
 
     /// The title to save: what's left once the schedule words are taken out.
     private var trimmedTitle: String {
-        let source = ignoresSmartTitle || parsedTitle.title.isEmpty ? title : parsedTitle.title
+        var parsed = parsedTitle.title
+        // A different list picked by hand means the list words weren't meant as one: keep them.
+        if parsedTitle.groupID != nil, selectedGroupID != parsedTitle.groupID {
+            parsed = SmartTitleParser().parse(title).title
+        }
+        let source = ignoresSmartTitle || parsed.isEmpty ? title : parsed
         return String(source.trimmingCharacters(in: .whitespacesAndNewlines).prefix(Self.titleLimit))
     }
 

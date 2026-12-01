@@ -63,7 +63,10 @@ struct ReminderEditorView: View {
                         DetectedScheduleChip(parts: viewModel.detectedSchedule) {
                             withAnimation(.snappy) { viewModel.dismissSmartTitle() }
                         }
-                        .listRowInsets(EdgeInsets(top: 8, leading: 0, bottom: 8, trailing: 0))
+                        // Vertical only: the default side insets line the chip up with the dividers.
+                        .listRowInsets(.vertical, 8)
+                        // Otherwise the divider below starts at the chip's text, shorter than the rest.
+                        .alignmentGuide(.listRowSeparatorLeading) { _ in 0 }
                     }
 
                     if viewModel.hasEnteredTitle, !viewModel.suggestions.isEmpty {
