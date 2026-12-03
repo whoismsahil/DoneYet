@@ -1,6 +1,6 @@
 import AuthenticationServices
 import Foundation
-import Supabase
+import Auth
 
 /// Sign-in is entirely optional — the app works fully offline without it (see `ReminderService`).
 /// Signing in only turns on sync across devices.
@@ -14,7 +14,7 @@ final class AuthService {
     /// settings require confirming the email address before it signs the person in.
     private(set) var needsEmailConfirmation = false
 
-    private var client: AuthClient { SupabaseService.shared.auth }
+    private var client: AuthClient { SupabaseService.auth }
     /// Apple only hands back the person's name on the very first authorization; there's nowhere
     /// else to read it again later, so it's captured then and kept here, keyed by user id.
     private static let nameDefaults = UserDefaults.standard
@@ -128,7 +128,7 @@ final class AuthService {
     /// written to only ever delete `auth.uid()` — the caller's own row, nothing else.
     func deleteAccount() async {
         await perform {
-            _ = try await SupabaseService.shared.rpc("delete_user").execute()
+            try await SupabaseService.deleteCurrentUser()
             if let currentUser = self.user {
                 Self.nameDefaults.removeObject(forKey: Self.nameKey(for: currentUser.id))
             }
